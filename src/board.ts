@@ -15,6 +15,7 @@ export interface Task {
   repeatDays?: number
   canUndo: boolean
   reason: string
+  score: number
   impact: number
   effort: number
   urgency: number

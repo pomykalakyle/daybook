@@ -137,10 +137,17 @@ time { color: var(--soft); font-size: .92rem; white-space: nowrap; font-variant-
 }
 .rank {
   flex: none;
-  color: var(--quiet);
-  min-width: 1.24rem;
-  text-align: center;
-  font-weight: 560;
+  color: var(--soft);
+  min-width: 2rem;
+  text-align: left;
+  font-weight: 650;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.points {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--soft);
   font-size: .94rem;
   font-variant-numeric: tabular-nums;
 }
@@ -149,9 +156,10 @@ time { color: var(--soft); font-size: .92rem; white-space: nowrap; font-variant-
   color: var(--ink);
   font-weight: 630;
 }
-.chosen .rank { color: var(--accent) }
+.chosen .rank, .chosen .points { color: var(--accent) }
 .title { overflow-wrap: anywhere }
 .task time { margin-left: auto; display: flex; align-items: center; gap: .4rem; font-weight: 500 }
+.task:has(.points) time { margin-left: .45rem }
 .task time svg { width: 1rem; height: 1rem }
 .task time.urgent, .dates .urgent { color: var(--alert); font-weight: 670 }
 h3 { font-size: 1.07rem; font-weight: 620 }
@@ -183,12 +191,15 @@ h1 {
 #dismiss { color: var(--soft); box-shadow: inset 0 0 0 1px var(--line) }
 #dismiss:hover { color: var(--ink) }
 .ranking, .history { margin-top: 2.15rem; border-top: 1px solid var(--line); padding-top: 1.8rem }
+.priority { display: flex; align-items: baseline; gap: .75rem; margin-bottom: 1.2rem }
+.priority span { color: var(--accent); font-weight: 600 }
 .scores { display: flex; gap: clamp(1.3rem, 6cqw, 3.2rem) }
 .score { display: grid; grid-template-columns: auto auto; color: var(--soft); align-items: baseline; column-gap: .85rem }
 .score b { font-size: 1.08rem; font-weight: 620; color: var(--ink); text-align: right }
 .scale { grid-column: span 2; display: flex; gap: 3px; margin-top: .48rem }
 .scale i { flex: 1; height: .22rem; background: var(--line); border-radius: 2px }
 .scale .filled { background: var(--accent) }
+.contribution { grid-column: span 2; margin-top: .5rem; white-space: nowrap; font-size: .92rem; color: var(--ink) }
 #ranking {
   margin-top: 1.5rem;
   padding: .28rem 0;
@@ -240,6 +251,10 @@ dl { margin-top: 1rem; display: grid; grid-template-columns: auto auto; gap: .8r
 dd { color: var(--accent); text-align: right }
 @container (width >= 37rem) {
   .task time { margin-left: .45rem }
+}
+@container (width < 22rem) {
+  .points { display: none }
+  .task:has(.points) time { margin-left: auto }
 }
 @container (width < 26rem) {
   .task { gap: .7rem; padding-inline: .65rem; font-size: 1rem }

@@ -85,8 +85,9 @@ export function Screen({ view }: { view: View }) {
       {rows.map((row, index) =>
         <button key={row.id} id={"task" + index} className={task === row ? "task chosen" : "task"} aria-pressed={task === row}
           title={row.title} onClick={() => view.select(index)}>
-          {ranked ? <span className="rank">{index + 1}</span> : null}
+          {ranked ? <span className="rank">#{index + 1}</span> : null}
           <span className="title">{row.title}</span>{deadline(row)}
+          {ranked ? <span className="points">{tr("%1 pts").replace("%1", String(row.score))}</span> : null}
         </button>
       )}
       {!rows.length ? <p className="empty">{tr("No tasks here")}</p> : null}
@@ -94,22 +95,36 @@ export function Screen({ view }: { view: View }) {
   }
 
   function ranking(row: Task) {
-    const values = [[tr("Impact"), row.impact], [tr("Urgency"), row.urgency], [tr("Effort"), row.effort]] as const
+    const values = [[tr("Impact"), row.impact, 5], [tr("Urgency"), row.urgency, 3], [tr("Effort"), row.effort, -1]] as const
+    const rank = view.place.index + 1
+    const tied = [rank - 1, rank + 1].filter(n => rows[n - 1]?.score === row.score)
+    const equal = tied.filter(n => rows[n - 1].due === row.due)
     const raised = tr("The deadline raised urgency from %1 to %2.")
       .replace("%1", String(row.baseUrgency)).replace("%2", String(row.urgency))
     return <section className="ranking">
+      <h3 className="priority">
+        {tr("Rank %1 of %2").replace("%1", String(rank)).replace("%2", String(rows.length))}
+        <span>{tr("%1 points").replace("%1", String(row.score))}</span>
+      </h3>
       <div className="scores">
-        {values.map(([name, value]) => <div key={name} className="score" title={name + " " + value + " / 5"}>
+        {values.map(([name, value, weight]) => <div key={name} className="score" title={name + " " + value + " / 5"}>
           <span>{name}</span><b>{value}</b>
           <span className="scale" aria-hidden="true">
             {[1, 2, 3, 4, 5].map(i => <i key={i} className={value >= i ? "filled" : ""}></i>)}
           </span>
+          {prefs.explain ? <span className="contribution">
+            {weight > 0 ? `${value} × ${weight} = +${value * weight}` : `−${value}`}
+          </span> : null}
         </div>)}
       </div>
       <button id="ranking" aria-expanded={prefs.explain} onClick={() => view.toggleReason()}>
         {tr("Why this ranking")} {icon(ChevronDown)}
       </button>
-      {prefs.explain ? <p className="reason">{row.reason} {row.urgency > row.baseUrgency ? raised : ""}</p> : null}
+      {prefs.explain ? <p className="reason">
+        {row.reason} {row.urgency > row.baseUrgency ? raised : ""}
+        {tied.length > equal.length ? " " + tr("Earlier deadlines come first at the same score.") : ""}
+        {equal.length ? " " + tr("Equal priority with %1.").replace("%1", equal.map(n => "#" + n).join(", ")) : ""}
+      </p> : null}
     </section>
   }
 

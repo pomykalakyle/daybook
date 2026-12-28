@@ -437,6 +437,34 @@ private slots:
         QVERIFY(grid->width() > startWidth);
         QCOMPARE(heading->property("text").toString(), "inspection");
 
+        // Switching schemes must leave the selected task and the dragged split alone.
+        auto *scheme = item(window->contentItem(), "schemeName");
+        QVERIFY(scheme);
+        const auto initial = scheme->property("text").toString();
+        const auto beforeColor = window->color();
+        const auto splitWidth = grid->width();
+        QSet<QString> names;
+        QSet<QRgb> backgrounds;
+        for (int i = 0; i < 12; ++i) {
+            names.insert(scheme->property("text").toString());
+            backgrounds.insert(window->color().rgb());
+            QTest::keyClick(window, Qt::Key_T);
+        }
+        QCOMPARE(names.size(), 12);
+        QCOMPARE(backgrounds.size(), 12);
+        QCOMPARE(window->color(), beforeColor);
+        QCOMPARE(scheme->property("text").toString(), initial);
+        QTest::keyClick(window, Qt::Key_T, Qt::ShiftModifier);
+        QVERIFY(window->color() != beforeColor);
+        const auto last = window->color();
+        click("nextScheme");
+        QCOMPARE(window->color(), beforeColor);
+        click("previousScheme");
+        QCOMPARE(window->color(), last);
+        QCOMPARE(grid->width(), splitWidth);
+        QCOMPARE(heading->property("text").toString(), "inspection");
+        QTRY_COMPARE(QSettings().value("schemeName").toString(), scheme->property("text").toString());
+
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');
         QTRY_VERIFY(help->property("opened").toBool());

@@ -34,6 +34,8 @@ I use [collector instructions](COLLECTOR.md) with T3 Code, an existing Gmail aud
 
 `daybook list` returns JSON. Use `daybook help` for updates. The app watches for changes while open. Tasks live in `$XDG_DATA_HOME/daybook/tasks.json`, normally under `~/.local/share`. This is a private, unencrypted local file. Keep it and any command output outside the repository.
 
+Use the arrows beside the scheme name to cycle through 12 dark color schemes. Daybook remembers the last one you used.
+
 ## Keyboard
 
 | Keys | Action |
@@ -43,6 +45,7 @@ I use [collector instructions](COLLECTOR.md) with T3 Code, an existing Gmail aud
 | Space | Mark done or reopen |
 | D | Dismiss |
 | R | Toggle ranking explanation |
+| T / Shift+T | Next / previous color scheme |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo the last completion or dismissal |
 | ? | Shortcuts |
 | Q | Quit |

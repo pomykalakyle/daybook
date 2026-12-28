@@ -12,19 +12,13 @@ ApplicationWindow {
     minimumHeight: 470
     visible: true
     title: "Daybook"
-    color: "#111213"
+    Schemes { id: colors; current: prefs.schemeName }
+    color: colors.base
     Material.theme: Material.Dark
-    Material.accent: mint
-    Material.background: panel
-    Material.foreground: ink
+    Material.accent: colors.accent
+    Material.background: colors.panel
+    Material.foreground: colors.ink
 
-    readonly property color panel: "#1a1b1d"
-    readonly property color ink: "#f6f3ec"
-    readonly property color soft: "#b8b8ba"
-    readonly property color warm: "#fff5df"
-    readonly property color mint: "#9cdfc4"
-    readonly property color line: "#383a3d"
-    readonly property color alert: "#ffc08b"
     readonly property int unit: Math.max(14, Math.round(win.font.pointSize * 1.3))
     readonly property bool stacked: width < 810
     readonly property var states: ["open", "waiting", "later", "done", "dismissed"]
@@ -40,9 +34,14 @@ ApplicationWindow {
     property var redo: null
     Settings {
         id: prefs
+        property string schemeName: "Dusk"
         property bool explain: false
         property real ratio: 0.59
         property real vertical: 0.5
+    }
+
+    function cycleScheme(step) {
+        prefs.schemeName = colors.adjacent(step)
     }
 
     function dateLabel(value, relative) {
@@ -115,7 +114,7 @@ ApplicationWindow {
     }
 
     component Copy: Text {
-        color: win.ink
+        color: colors.ink
         font.pixelSize: win.unit
         textFormat: Text.PlainText
         verticalAlignment: Text.AlignVCenter
@@ -133,16 +132,18 @@ ApplicationWindow {
         contentItem: Copy {
             text: button.text
             horizontalAlignment: Text.AlignHCenter
-            color: button.primary ? "#122820" : win.ink
+            color: button.primary ? colors.base : colors.ink
             font.weight: Font.Medium
         }
         background: Rectangle {
-            color: button.primary ? (button.hovered ? "#baf2d9" : win.mint)
-                                  : (button.hovered ? "#383b3d" : "#252729")
+            color: button.primary ? (button.hovered ? colors.highlight : colors.accent)
+                                  : (button.hovered ? colors.hover : colors.control)
             radius: Math.min(4,theme.radius)
-            border.color: button.primary ? "transparent" : win.line
+            border.color: button.primary ? "transparent" : colors.line
         }
     }
+    Shortcut { sequence: "T"; enabled: !help.visible; autoRepeat: false; onActivated: win.cycleScheme(1) }
+    Shortcut { sequence: "Shift+T"; enabled: !help.visible; autoRepeat: false; onActivated: win.cycleScheme(-1) }
     Shortcut { sequence: "Q"; onActivated: Qt.quit() }
     Shortcut { sequence: "?"; onActivated: help.visible ? help.close() : help.open() }
     Shortcut { sequences: ["N", "Down"]; enabled: !help.visible; onActivated: win.select(win.selected + 1) }
@@ -161,10 +162,10 @@ ApplicationWindow {
         focus: true
         modal: true
         padding: 22
-        background: Rectangle { color: win.panel; border.color: win.line }
+        background: Rectangle { color: colors.panel; border.color: colors.line }
         contentItem: Copy {
             lineHeight: 1.75
-            text: qsTr("N / E    Next / previous task\nM / I    Previous / next tab\nSpace    Complete or reopen\nD    Dismiss\nR    Show or hide ranking\nCtrl+Z / Ctrl+Shift+Z    Undo / redo completion or dismissal\n?    Shortcuts\nQ    Quit")
+            text: qsTr("N / E    Next / previous task\nM / I    Previous / next tab\nSpace    Complete or reopen\nD    Dismiss\nR    Show or hide ranking\nT / Shift+T    Next / previous color scheme\nCtrl+Z / Ctrl+Shift+Z    Undo / redo completion or dismissal\n?    Shortcuts\nQ    Quit")
         }
     }
     ColumnLayout {
@@ -173,7 +174,7 @@ ApplicationWindow {
         LayoutMirroring.childrenInherit: true
         spacing: 0
         Rectangle {
-            color: win.panel
+            color: colors.panel
             Layout.fillWidth: true
             implicitHeight: win.unit+38
             RowLayout {
@@ -189,7 +190,7 @@ ApplicationWindow {
                     Layout.rightMargin: 24
                     font.pixelSize: win.unit+3
                     font.weight: Font.DemiBold
-                    color: win.warm
+                    color: colors.heading
                 }
                 Repeater {
                     model: win.tabs
@@ -200,39 +201,85 @@ ApplicationWindow {
                         objectName: "nav" + index
                         readonly property bool active: win.tab === index
                         Layout.fillHeight: true
-                        implicitWidth: label.implicitWidth + (win.stacked ? 15 : 30)
+                        implicitWidth: label.implicitWidth + (win.width < 540 ? 10 : win.width < 970 ? 15 : 30)
                         hoverEnabled: true
                         focusPolicy: Qt.NoFocus
                         onClicked: win.showTab(index)
                         contentItem: Row {
                             id: label
                             spacing: 6
-                            leftPadding: win.stacked ? 7 : 15
+                            leftPadding: win.width < 540 ? 5 : win.width < 970 ? 7 : 15
                             Copy {
                                 height: parent.height
                                 text: nav.modelData
-                                color: nav.active ? win.mint : win.ink
+                                color: nav.active ? colors.accent : colors.ink
                                 font.weight: nav.active ? Font.DemiBold : Font.Normal
                             }
                             Copy {
                                 height: parent.height
-                                visible: win.width >= 600
+                                visible: win.width >= 650
                                 text: win.groups[nav.index].length
-                                color: nav.active ? win.mint : win.soft
+                                color: nav.active ? colors.accent : colors.soft
                             }
                         }
                         background: Rectangle {
-                            color: nav.hovered ? "#252729" : "transparent"
-                            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; visible: nav.active; color: win.mint }
+                            color: nav.hovered ? colors.control : "transparent"
+                            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; visible: nav.active; color: colors.accent }
                         }
                     }
                 }
                 Item { Layout.fillWidth: true }
-                Copy { visible: win.width >= 1030; text: Qt.formatDate(win.today,"ddd, MMM d"); color: win.soft; Layout.rightMargin: 14 }
+                Copy { visible: win.width >= 1030; text: Qt.formatDate(win.today,"ddd, MMM d"); color: colors.soft; Layout.rightMargin: 14 }
+                RowLayout {
+                    Layout.rightMargin: 10
+                    spacing: 0
+                    component Cycle: Cmd {
+                        id: cycle
+                        required property int step
+                        objectName: step < 0 ? "previousScheme" : "nextScheme"
+                        text: step < 0 ? "‹" : "›"
+                        horizontalPadding: 10
+                        Accessible.name: step < 0 ? qsTr("Previous color scheme") : qsTr("Next color scheme")
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 350
+                        ToolTip.text: step < 0 ? qsTr("Previous color scheme (Shift+T)") : qsTr("Next color scheme (T)")
+                        onClicked: win.cycleScheme(step)
+                        contentItem: Copy {
+                            text: cycle.text
+                            font.pixelSize: win.unit+6
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+                    }
+                    Cycle { step: -1 }
+                    Rectangle {
+                        Layout.preferredWidth: win.width < 570 ? 55 : 88
+                        Layout.preferredHeight: win.unit+20
+                        color: colors.base
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Row {
+                                visible: win.width >= 570
+                                anchors.verticalCenter: parent.verticalCenter
+                                Rectangle { width: 5; height: 14; color: colors.selected }
+                                Rectangle { width: 5; height: 14; color: colors.accent }
+                                Rectangle { width: 5; height: 14; color: colors.ink }
+                            }
+                            Copy {
+                                objectName: "schemeName"
+                                text: colors.active.name
+                                font.pixelSize: win.unit-1
+                                font.weight: Font.Medium
+                                color: colors.accent
+                            }
+                        }
+                    }
+                    Cycle { step: 1 }
+                }
                 Cmd { text: "?"; horizontalPadding: 9; onClicked: help.open() }
             }
         }
-        Copy { visible: !!text; Layout.fillWidth: true; text: backend.error; color: win.alert; padding: 10; wrapMode: Text.Wrap }
+        Copy { visible: !!text; Layout.fillWidth: true; text: backend.error; color: colors.alert; padding: 10; wrapMode: Text.Wrap }
         SplitView {
             id: split
             Layout.fillWidth: true
@@ -246,12 +293,12 @@ ApplicationWindow {
                 objectName: "divider"
                 implicitWidth: 9
                 implicitHeight: 9
-                color: win.panel
+                color: colors.panel
                 Rectangle {
                     anchors.centerIn: parent
                     width: win.stacked ? parent.width : (parent.SplitHandle.pressed ? 3 : 1)
                     height: win.stacked ? (parent.SplitHandle.pressed ? 3 : 1) : parent.height
-                    color: parent.SplitHandle.pressed ? "#858381" : win.line
+                    color: parent.SplitHandle.pressed ? colors.soft : colors.line
                 }
             }
             Item {
@@ -269,7 +316,7 @@ ApplicationWindow {
                 readonly property bool showNext: width >= (open ? 940 : 740) && win.tab < 3
                 component Cell: Copy {
                     required property var lineData
-                    color: lineData.header ? win.soft : lineData.active ? win.mint : win.ink
+                    color: lineData.header ? colors.soft : lineData.active ? colors.accent : colors.ink
                     font.pixelSize: win.unit - (lineData.header ? 1 : 0)
                     horizontalAlignment: Text.AlignHCenter
                     Layout.preferredWidth: grid.width < 670 ? 62 : 74
@@ -288,12 +335,12 @@ ApplicationWindow {
                     readonly property string stamp: header ? "" : win.tab >= 3 ? Qt.formatDate(new Date(entry.history[0].at), "yyyy-MM-dd")
                         : win.tab === 2 ? entry.available || "" : entry.due || ""
                     spacing: 0
-                    Cell { lineData: row; visible: grid.open; Layout.preferredWidth: grid.width < 670 ? 31 : 42; text: row.header ? "#" : row.rank+1; color: row.active ? win.mint : win.soft }
+                    Cell { lineData: row; visible: grid.open; Layout.preferredWidth: grid.width < 670 ? 31 : 42; text: row.header ? "#" : row.rank+1; color: row.active ? colors.accent : colors.soft }
                     Cell { lineData: row; Layout.leftMargin: grid.open ? 0 : 16; Layout.fillWidth: !grid.showNext; Layout.preferredWidth: grid.showNext ? Math.min(440, row.width*0.32) : 180; horizontalAlignment: Text.AlignLeft; text: row.header ? qsTr("Task") : row.entry.title }
                     Cell { lineData: row
                         Layout.preferredWidth: grid.width < 670 ? 94 : 110
                         text: row.header ? [qsTr("Due"), qsTr("Due"), qsTr("Available"), qsTr("Completed"), qsTr("Dismissed")][win.tab] : win.dateLabel(row.stamp,true)
-                        color: row.stamp && win.tab < 2 && row.stamp <= Qt.formatDate(win.today,"yyyy-MM-dd") ? win.alert : (row.active ? win.mint : win.soft)
+                        color: row.stamp && win.tab < 2 && row.stamp <= Qt.formatDate(win.today,"yyyy-MM-dd") ? colors.alert : (row.active ? colors.accent : colors.soft)
                     }
                     Cell { lineData: row; visible: grid.showImpact; text: row.header ? qsTr("Impact") : row.entry.impact }
                     Cell { lineData: row; visible: grid.showUrgency; text: row.header ? qsTr("Urgency") : row.entry.urgency }
@@ -305,14 +352,14 @@ ApplicationWindow {
                         Layout.preferredWidth: 250
                         text: row.header ? (win.tab === 1 ? qsTr("Waiting for") : qsTr("Next step")) : row.entry.next
                         horizontalAlignment: Text.AlignLeft
-                        color: win.soft
+                        color: colors.soft
                     }
                 }
                 Rectangle {
                     id: titles
                     width: parent.width
                     height: grid.rh
-                    color: "#202123"
+                    color: colors.header
                     Line { anchors.fill: parent; anchors.rightMargin: 9 }
                 }
                 Flickable {
@@ -335,15 +382,15 @@ ApplicationWindow {
                                 width: body.width
                                 height: grid.rh
                                 readonly property bool chosen: index === win.selected
-                                color: chosen ? "#214338" : over.hovered ? "#252729" : index % 2 ? "#17181a" : "#141517"
-                                Rectangle { height: parent.height; width: 3; visible: stripe.chosen; color: win.mint }
+                                color: chosen ? colors.selected : over.hovered ? colors.hover : index % 2 ? colors.stripe : colors.base
+                                Rectangle { height: parent.height; width: 3; visible: stripe.chosen; color: colors.accent }
                                 Line { anchors.fill: parent; anchors.rightMargin: 9; entry: stripe.modelData; rank: stripe.index; active: stripe.chosen }
                                 HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: win.select(stripe.index) }
                             }
                         }
                     }
-                    Copy { anchors.centerIn: parent; visible: !win.rows.length; text: qsTr("No tasks here"); color: win.soft }
+                    Copy { anchors.centerIn: parent; visible: !win.rows.length; text: qsTr("No tasks here"); color: colors.soft }
                 }
             }
             Rectangle {
@@ -353,7 +400,7 @@ ApplicationWindow {
                 SplitView.fillHeight: win.stacked
                 SplitView.minimumWidth: win.stacked ? 0 : 345
                 SplitView.minimumHeight: win.stacked ? 190 : 0
-                color: win.panel
+                color: colors.panel
                 Flickable {
                     id: details
                     anchors.fill: parent
@@ -374,7 +421,7 @@ ApplicationWindow {
                             objectName: "heading"
                             text: page.t.title || ""
                             Layout.fillWidth: true
-                            color: win.warm
+                            color: colors.heading
                             font.pixelSize: win.unit+6
                             font.weight: Font.DemiBold
                             wrapMode: Text.Wrap
@@ -386,25 +433,25 @@ ApplicationWindow {
                             visible: !!(page.t.due || page.t.repeatDays || page.t.available)
                             Copy {
                                 visible: !!page.t.due
-                                color: win.alert
+                                color: colors.alert
                                 text: qsTr("Due %1").arg(win.dateLabel(page.t.due,false))
                             }
                             Copy {
                                 visible: !!page.t.repeatDays
                                 text: qsTr("Every %1 days").arg(page.t.repeatDays || 0)
-                                color: win.soft
+                                color: colors.soft
                             }
                             Copy {
                                 visible: !!page.t.available && win.tab === 2
                                 text: qsTr("Available %1").arg(win.dateLabel(page.t.available,false))
-                                color: win.soft
+                                color: colors.soft
                             }
                         }
                         ColumnLayout {
                             visible: !!page.t.next && win.tab < 3
                             Layout.fillWidth: true
                             spacing: 5
-                            Copy { text: win.tab === 1 ? qsTr("Waiting for") : qsTr("Next step"); color: win.soft }
+                            Copy { text: win.tab === 1 ? qsTr("Waiting for") : qsTr("Next step"); color: colors.soft }
                             Copy {
                                 text: page.t.next || ""
                                 Layout.fillWidth: true
@@ -425,7 +472,7 @@ ApplicationWindow {
                             }
                             Cmd { visible: win.tab < 3; text: qsTr("Dismiss"); onClicked: win.change("dismiss") }
                         }
-                        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: win.line }
+                        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: colors.line }
                         RowLayout {
                             visible: grid.open && !grid.showEffort
                             Layout.fillWidth: true
@@ -437,7 +484,7 @@ ApplicationWindow {
                                     required property string modelData
                                     spacing: 3
                                     Layout.preferredWidth: 90
-                                    Copy { text: modelData; color: win.soft; font.pixelSize: win.unit-1 }
+                                    Copy { text: modelData; color: colors.soft; font.pixelSize: win.unit-1 }
                                     Copy {
                                         text: (page.t[["impact","urgency","effort"][index]] || 0) + " / 5"
                                         font.weight: Font.DemiBold
@@ -446,10 +493,10 @@ ApplicationWindow {
                                 }
                             }
                         }
-                        Rectangle { visible: grid.open && !grid.showEffort; Layout.fillWidth: true; implicitHeight: 1; color: win.line }
+                        Rectangle { visible: grid.open && !grid.showEffort; Layout.fillWidth: true; implicitHeight: 1; color: colors.line }
                         Copy {
                             text: qsTr("History")
-                            color: win.warm
+                            color: colors.heading
                             font.pixelSize: win.unit+2
                             font.weight: Font.DemiBold
                         }
@@ -463,7 +510,7 @@ ApplicationWindow {
                                 readonly property date instant: new Date(modelData.at)
                                 Copy {
                                     text: Qt.formatDate(changeRow.instant,"MMM d")
-                                    color: win.soft
+                                    color: colors.soft
                                     Layout.preferredWidth: 57
                                     Layout.alignment: Qt.AlignTop
                                     ToolTip.visible: hover.hovered
@@ -483,14 +530,14 @@ ApplicationWindow {
                                     Copy {
                                         visible: !!text
                                         Layout.fillWidth: true
-                                        color: win.soft
+                                        color: colors.soft
                                         font.pixelSize: win.unit-1
                                         text: changeRow.modelData.source || ""
                                     }
                                 }
                             }
                         }
-                        Rectangle { visible: grid.open; Layout.fillWidth: true; implicitHeight: 1; color: win.line }
+                        Rectangle { visible: grid.open; Layout.fillWidth: true; implicitHeight: 1; color: colors.line }
                         AbstractButton {
                             id: disclosure
                             objectName: "ranking"
@@ -500,7 +547,7 @@ ApplicationWindow {
                             focusPolicy: Qt.NoFocus
                             hoverEnabled: true
                             contentItem: Copy {
-                                color: disclosure.hovered ? win.ink : win.mint
+                                color: disclosure.hovered ? colors.ink : colors.accent
                                 text: (prefs.explain ? "▾  " : "▸  ") + qsTr("Why this ranking")
                             }
                             onClicked: prefs.explain = !prefs.explain

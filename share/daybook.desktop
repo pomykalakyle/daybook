@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Daybook
+Comment=Rank obligations and track their history
+Exec=daybook open
+Icon=daybook
+Terminal=false
+Categories=Utility;
+StartupWMClass=daybook

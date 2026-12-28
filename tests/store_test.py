@@ -1,0 +1,119 @@
+"""Exercise the same headless interface used by the task collector."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
+from pathlib import Path
+
+
+def day(offset):
+    return (date.today() + timedelta(days=offset)).isoformat()
+
+
+def task(key, **overrides):
+    return dict(
+        id=key,
+        title="Refresh the exhibit",
+        next="Review the lighting plan",
+        reason="The gallery opens soon",
+        source="Gallery team",
+        impact=3,
+        urgency=1,
+        effort=2,
+    ) | overrides
+
+
+class StoreTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.directory = Path(folder.name) / "private"
+
+    def invoke(self, *changes, succeeds=True):
+        result = subprocess.run(
+            [binary, "apply" if changes else "list", "--json"],
+            input=json.dumps(changes),
+            text=True,
+            capture_output=True,
+            env=dict(os.environ, DAYBOOK_DIR=str(self.directory)),
+            timeout=5,
+        )
+        if succeeds:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.loads(result.stdout)
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_deadlines_and_effort(self):
+        output = self.invoke(
+            task("labels", impact=1, effort=1, due=day(1)),
+            task("inspection", impact=5, effort=5, due=day(3)),
+            task("placards", impact=1, effort=1, due=day(0)),
+            task("report", available=day(4), due=day(16)),
+        )
+        self.assertEqual(
+            [(r["id"], r["urgency"], r["score"]) for r in output],
+            [("inspection", 4, 32), ("placards", 5, 19), ("labels", 5, 19), ("report", 1, 16)],
+        )
+        self.assertEqual(output[-1]["status"], "later")
+        self.assertEqual(self.invoke(), output)
+        self.assertEqual(self.directory.stat().st_mode & 0o077, 0)
+        self.assertEqual((self.directory / "tasks.json").stat().st_mode & 0o077, 0)
+
+    def test_recurring_completion_and_correction(self):
+        self.invoke(task("filters", available=day(-2), due=day(1), repeatDays=14))
+        done = {"id": "filters", "revision": 1, "status": "done", "event": "Replaced filter"}
+        (future,) = self.invoke(done)
+        self.assertEqual(future["status"], "later")
+        self.assertEqual((future["available"], future["due"]), (day(12), day(15)))
+        self.assertTrue(future["canUndo"])
+        self.invoke(done | {"revision": 2}, succeeds=False)
+        (opened,) = self.invoke({"id": "filters", "revision": 2, "status": "open"})
+        self.assertEqual((opened["available"], opened["due"]), (day(-2), day(1)))
+        self.assertEqual(opened["status"], "open")
+        self.assertFalse(opened["canUndo"])
+        self.assertEqual([e["text"] for e in opened["history"]], ["Reopened", "Replaced filter", "Added"])
+        self.invoke({"id": "filters", "revision": 3, "status": "done"})
+        (active,) = self.invoke({"id": "filters", "revision": 4, "available": day(0)})
+        self.assertEqual(active["status"], "open")
+
+    def test_same_task_two_writers_and_stale_batch(self):
+        self.invoke(task("lighting"))
+        edits = [
+            {"id": "lighting", "revision": 1, "status": status}
+            for status in ("done", "dismissed")
+        ]
+
+        def write(edit):
+            result = subprocess.run(
+                [binary, "apply"], input=json.dumps([edit]), text=True, capture_output=True,
+                env=dict(os.environ, DAYBOOK_DIR=str(self.directory)), timeout=5,
+            )
+            return result.returncode
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(write, edits)), [0, 1])
+        (saved,) = self.invoke()
+        self.assertEqual(saved["revision"], 2)
+        self.invoke(task("frames"), edits[0], succeeds=False)
+        self.invoke({"id": "lighting", "status": "open"}, succeeds=False)
+        self.invoke(task("extra", link="file:///tmp/gallery"), succeeds=False)
+        self.assertEqual(self.invoke({"id": "lighting", "revision": 2, "status": saved["status"]}), [saved])
+
+    def test_do_not_overwrite_damaged_store(self):
+        self.invoke(task("storage"))
+        path = self.directory / "tasks.json"
+        path.write_text('{"storage":')
+        self.invoke(task("frames"), succeeds=False)
+        self.assertEqual(path.read_text(), '{"storage":')
+
+
+if __name__ == "__main__":
+    binary = sys.argv.pop(1)
+    unittest.main()

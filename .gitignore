@@ -1,0 +1,9 @@
+/build/
+*.db*
+*.log
+*.local.*
+.env*
+/data/
+/private/
+/tasks.json
+__pycache__/

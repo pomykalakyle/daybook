@@ -86,6 +86,7 @@ export function Screen({ view }: { view: View }) {
         <button key={row.id} id={"task" + index} className={task === row ? "task chosen" : "task"} aria-pressed={task === row}
           title={row.title} onClick={() => view.select(index)}>
           {ranked ? <span className="rank">#{index + 1}</span> : null}
+          {ranked && row.urgency === 5 ? <span className="now">{tr("Now")}</span> : null}
           <span className="title">{row.title}</span>{deadline(row)}
           {ranked ? <span className="points">{tr("%1 pts").replace("%1", String(row.score))}</span> : null}
         </button>
@@ -95,12 +96,21 @@ export function Screen({ view }: { view: View }) {
   }
 
   function ranking(row: Task) {
-    const values = [[tr("Impact"), row.impact, 5], [tr("Urgency"), row.urgency, 3], [tr("Effort"), row.effort, -1]] as const
+    const values = [
+      [tr("Impact"), row.impact, 5, row.reason],
+      [tr("Urgency"), row.urgency, 3, row.urgencyReason],
+      [tr("Effort"), row.effort, -1, row.effortReason],
+    ] as const
     const rank = view.place.index + 1
-    const tied = [rank - 1, rank + 1].filter(n => rows[n - 1]?.score === row.score)
+    const immediate = row.urgency === 5
+    const showOverride = immediate || rows.some(other => other.urgency === 5 && other.score <= row.score)
+    const tied = [rank - 1, rank + 1].filter(n =>
+      rows[n - 1]?.score === row.score && (rows[n - 1].urgency === 5) === immediate)
     const equal = tied.filter(n => rows[n - 1].due === row.due)
-    const raised = tr("The deadline raised urgency from %1 to %2.")
-      .replace("%1", String(row.baseUrgency)).replace("%2", String(row.urgency))
+    const raised = row.due && row.urgency > row.baseUrgency
+      ? tr("The %1 deadline raises urgency from %2 to %3.")
+        .replace("%1", date(row.due, false)).replace("%2", String(row.baseUrgency)).replace("%3", String(row.urgency))
+      : ""
     return <section className="ranking">
       <h3 className="priority">
         {tr("Rank %1 of %2").replace("%1", String(rank)).replace("%2", String(rows.length))}
@@ -120,11 +130,15 @@ export function Screen({ view }: { view: View }) {
       <button id="ranking" aria-expanded={prefs.explain} onClick={() => view.toggleReason()}>
         {tr("Why this ranking")} {icon(ChevronDown)}
       </button>
-      {prefs.explain ? <p className="reason">
-        {row.reason} {row.urgency > row.baseUrgency ? raised : ""}
-        {tied.length > equal.length ? " " + tr("Earlier deadlines come first at the same score.") : ""}
-        {equal.length ? " " + tr("Equal priority with %1.").replace("%1", equal.map(n => "#" + n).join(", ")) : ""}
-      </p> : null}
+      {prefs.explain ? <div className="reasons">
+        {values.map(([name, value, , reason], index) => <div key={name} className="reason">
+          <strong>{name} <b>{value}</b></strong>
+          <p>{reason}{index === 1 && raised ? " " + raised : null}</p>
+        </div>)}
+        {showOverride ? <p>{tr("Tasks marked Now have urgency 5 and rank first regardless of points.")}</p> : null}
+        {tied.length > equal.length ? <p>{tr("Earlier deadlines come first at the same score.")}</p> : null}
+        {equal.length ? <p>{tr("Equal priority with %1.").replace("%1", equal.map(n => "#" + n).join(", "))}</p> : null}
+      </div> : null}
     </section>
   }
 

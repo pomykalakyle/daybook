@@ -24,14 +24,16 @@ The app starts empty. To try it with a temporary list, run the following in a se
 ```sh
 export DAYBOOK_DIR="$(mktemp -d)"
 daybook apply <<'JSON'
-[{"id":"lease","title":"Renew the studio lease","next":"Return the signed agreement.","impact":5,"urgency":4,"effort":2,"reason":"The studio needs the space for classes.","source":"Studio manager"}]
+[{"id":"lease","title":"Renew the studio lease","next":"Return the signed agreement.","impact":4,"urgency":4,"effort":2,"reason":"Losing the studio would cancel booked classes.","urgencyReason":"The manager will offer the space to another tenant on Friday.","effortReason":"The terms are settled. Only the signature and email remain.","source":"Studio manager"}]
 JSON
 daybook open
 ```
 
 ## How it works
 
-Each rating runs from 1 to 5. Open tasks sort by `5 × impact + 3 × urgency - effort`, with earlier deadlines breaking ties. Urgency rises to at least 2 at 14 days, 3 at seven, 4 at three and 5 at one day or less. Completing a repeating task moves the same task to its next window and keeps its history.
+Each [rating](COLLECTOR.md#rank-and-revisit) runs from 1 to 5 and needs its own explanation. Expand **Why this ranking** to see what is at stake, how long it can wait and how much work is involved.
+
+Tasks that require immediate action (urgency 5) come first. Within each group, tasks sort by `5 × impact + 3 × urgency - effort`, with earlier deadlines breaking ties. A deadline raises urgency to at least 2 within 14 days, 3 within seven days and 4 within three days. Only an explicit rating can set urgency to 5. Completing a repeating task moves it to its next window and keeps its history.
 
 I use [collector instructions](COLLECTOR.md) with T3 Code, an existing Gmail audit and a texting assistant. The assistant reads sources, matches evidence to tasks and decides when to follow up. The React interface runs locally in a sandboxed Electron window without a web server or account credentials. The installation includes the desktop list and CLI. You supply the agent and its triggers.
 

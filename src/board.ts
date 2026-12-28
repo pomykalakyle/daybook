@@ -15,6 +15,8 @@ export interface Task {
   repeatDays?: number
   canUndo: boolean
   reason: string
+  urgencyReason: string
+  effortReason: string
   score: number
   impact: number
   effort: number
@@ -85,7 +87,14 @@ export function start(raw: Partial<Preferences>): Session {
 
 export function group(tasks: Task[]) {
   const groups: Record<Tab, Task[]> = { open: [], waiting: [], later: [], done: [], dismissed: [] }
-  for (const task of tasks) groups[task.status].push(task)
+  // An open window keeps its native worker across live UI releases. Only an
+  // explicit 5 can take precedence, even if the worker boosted a due date to 5.
+  for (const task of tasks) {
+    const boosted = task.urgency === 5 && task.baseUrgency < 5
+    groups[task.status].push(boosted ? { ...task, urgency: 4, score: task.score - 3 } : task)
+  }
+  groups.open.sort((a, b) => Number(b.urgency === 5) - Number(a.urgency === 5)
+    || b.score - a.score || (a.due ?? "9999-12-31").localeCompare(b.due ?? "9999-12-31"))
   groups.later.sort((a, b) => (a.available ?? "9999").localeCompare(b.available ?? "9999"))
   for (const group of [groups.done, groups.dismissed])
     group.sort((a, b) => b.history[0].at.localeCompare(a.history[0].at))

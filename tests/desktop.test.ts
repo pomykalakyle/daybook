@@ -50,7 +50,9 @@ async function desktop() {
 }
 
 function task(id: string, impact = 3) {
-  return { id, title: id, next: "Call the studio.", reason: "Opening soon.", source: "Studio",
+  return { id, title: id, next: "Call the studio.", source: "Studio",
+    reason: "The exhibit would be incomplete.", urgencyReason: "Early orders cost less.",
+    effortReason: "One call confirms the order.",
     impact, urgency: 2, effort: 2 }
 }
 
@@ -117,14 +119,27 @@ test("the selected rank and score track deadline changes and ties", async t => {
   await expect(selected.locator(".points")).toHaveText("19 pts")
   await expect(ranking.locator(".priority")).toContainText("Rank 2 of 2")
   await page.keyboard.press("r")
-  apply({ id: "prints", revision: 1, due: "2020-01-01" })
+  await expect(ranking.locator(".reason p")).toHaveText([
+    "The exhibit would be incomplete.", "Early orders cost less.", "One call confirms the order.",
+  ])
+  apply({ id: "prints", revision: 1, due: "2020-01-01", impact: 4, reason: "The studio risks losing the contract." })
+  await expect(ranking).toContainText("The studio risks losing the contract.")
+  await expect(ranking).toContainText("deadline raises urgency from 2 to 4.")
+  await expect(selected.locator(".rank")).toHaveText("#2")
+  await expect(selected.locator(".points")).toHaveText("30 pts")
+  await expect(page.locator("#task0 .now")).toHaveText("Now")
+  await expect(ranking).toContainText("Tasks marked Now have urgency 5")
+  apply({ id: "prints", revision: 2, urgency: 5, urgencyReason: "The courier is leaving now.",
+    impact: 3, reason: "The exhibit would be incomplete." })
   await expect(page.locator("h1")).toHaveText("prints")
   await expect(selected.locator(".rank")).toHaveText("#1")
   await expect(selected.locator(".points")).toHaveText("28 pts")
   await expect(ranking.locator(".priority")).toContainText("Rank 1 of 2")
   await expect(ranking.locator(".priority")).toContainText("28 points")
   await expect(ranking.locator(".contribution")).toHaveText(["3 × 5 = +15", "5 × 3 = +15", "−2"])
-  await expect(ranking).toContainText("The deadline raised urgency from 2 to 5.")
+  await expect(ranking).toContainText("The courier is leaving now.")
+  await expect(ranking).toContainText("Tasks marked Now have urgency 5")
+  await expect(ranking).not.toContainText("deadline raises")
   await expect(ranking).toContainText("Earlier deadlines")
   apply({ id: "frames", revision: 1, due: "2020-01-01" })
   await expect(ranking).toContainText("Equal priority with #1.")

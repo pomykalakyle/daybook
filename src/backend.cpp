@@ -8,6 +8,7 @@
 #include <QLockFile>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -15,7 +16,9 @@
 
 namespace {
 
-void validate(const QJsonObject &row);
+// The reason for doing the task describes its impact.
+const QMap<QString, QString> explanations{
+    {"impact", "reason"}, {"urgency", "urgencyReason"}, {"effort", "effortReason"}};
 
 QJsonObject readTasks(const QString &path) {
     QFile file(path);
@@ -29,7 +32,6 @@ QJsonObject readTasks(const QString &path) {
     const auto tasks = doc.object();
     for (auto it = tasks.begin(); it != tasks.end(); ++it) {
         const auto row = it.value().toObject();
-        validate(row);
         if (row["id"] != it.key() || row["revision"].toInt() < 1 || row["history"].toArray().isEmpty())
             throw QStringLiteral("Invalid task record. No changes saved.");
     }
@@ -54,9 +56,15 @@ void checkText(const QJsonObject &row, const QString &key, int limit) {
 void validate(const QJsonObject &row) {
     for (const auto key : {"title", "source"})
         checkText(row, key, 200);
-    for (const auto key : {"next", "reason"})
-        checkText(row, key, 500);
-    for (const auto key : {"impact", "urgency", "effort"}) {
+    checkText(row, "next", 500);
+    QSet<QString> reasons;
+    for (auto it = explanations.cbegin(); it != explanations.cend(); ++it) {
+        const auto key = it.key();
+        checkText(row, it.value(), 500);
+        const auto reason = row[it.value()].toString().simplified().toCaseFolded();
+        if (reasons.contains(reason))
+            throw QStringLiteral("Give each rating its own explanation.");
+        reasons.insert(reason);
         if (row[key].toInt() < 1 || row[key].toInt() > 5)
             throw QString("Expected %1 between 1 and 5.").arg(key);
     }
@@ -78,6 +86,11 @@ void validate(const QJsonObject &row) {
             (url.scheme() != "https" && url.scheme() != "t3-thread"))
             throw QStringLiteral("Use an HTTPS or T3 thread link.");
     }
+}
+
+void validateTasks(const QJsonObject &records) {
+    for (const auto &record : records)
+        validate(record.toObject());
 }
 
 // Keep the original dates so the user can undo a mistaken completion.
@@ -145,8 +158,13 @@ void update(QJsonObject &records, QJsonObject patch, QDateTime now) {
             row[it.key()] = it.value();
     }
 
-    static const QStringList fields{"title",   "next",   "reason", "source",    "link",       "impact",
-                                    "urgency", "effort", "due",    "available", "repeatDays", "status"};
+    for (auto it = explanations.cbegin(); it != explanations.cend(); ++it) {
+        if (patch.contains(it.key()) && patch.value(it.key()) != before.value(it.key()) &&
+            !patch.contains(it.value()))
+            throw QString("Include %1 when changing %2.").arg(it.value(), it.key());
+    }
+    static const auto fields = QStringList{"title", "next", "source", "link", "due", "available", "repeatDays", "status"}
+                               + explanations.keys() + explanations.values();
     for (auto it = patch.begin(); it != patch.end(); ++it) {
         if (!fields.contains(it.key()))
             throw QStringLiteral("Unknown update field. See daybook help.");
@@ -220,7 +238,9 @@ void Backend::refresh() {
     const auto now = QDateTime::currentDateTime();
     m_midnight.start(int(now.msecsTo(now.date().addDays(1).startOfDay()) + 100));
     try {
-        publish(readTasks(m_directory + "/tasks.json"));
+        const auto records = readTasks(m_directory + "/tasks.json");
+        validateTasks(records);
+        publish(records);
     } catch (const QString &message) {
         fail(message);
     }
@@ -241,7 +261,7 @@ void Backend::publish(const QJsonObject &records) {
         auto result = row.toVariantMap();
         const auto due = date(row, "due");
         const auto days = due.isValid() ? today.daysTo(due) : 15;
-        const int floor = days <= 1 ? 5 : days <= 3 ? 4 : days <= 7 ? 3 : days <= 14 ? 2 : 1;
+        const int floor = days <= 3 ? 4 : days <= 7 ? 3 : days <= 14 ? 2 : 1;
         const auto urgency = std::max(floor, row["urgency"].toInt());
         result["status"] = state(row, today);
         result["baseUrgency"] = row["urgency"].toInt();
@@ -253,6 +273,10 @@ void Backend::publish(const QJsonObject &records) {
     }
     std::stable_sort(tasks.begin(), tasks.end(), [](const QVariant &a, const QVariant &b) {
         const auto left = a.toMap(), right = b.toMap();
+        const bool leftNow = left.value("urgency").toInt() == 5;
+        const bool rightNow = right.value("urgency").toInt() == 5;
+        if (leftNow != rightNow)
+            return leftNow;
         const int delta = left.value("score").toInt() - right.value("score").toInt();
         if (delta != 0)
             return delta > 0;
@@ -283,6 +307,8 @@ bool Backend::apply(const QJsonArray &patches) {
         const auto now = QDateTime::currentDateTime();
         for (const auto &patch : patches)
             update(records, patch.toObject(), now);
+        // A batch may supply missing explanations. Never publish a partial set.
+        validateTasks(records);
         if (records != original) {
             QSaveFile output(path);
             output.setDirectWriteFallback(false);

@@ -20,7 +20,9 @@ def task(key, **overrides):
         id=key,
         title="Refresh the exhibit",
         next="Review the lighting plan",
-        reason="The gallery opens soon",
+        reason="Visitors would miss the new exhibit.",
+        urgencyReason="The gallery has no opening date yet.",
+        effortReason="Move the lights to the marked spots.",
         source="Gallery team",
         impact=3,
         urgency=1,
@@ -52,6 +54,7 @@ class StoreTest(unittest.TestCase):
 
     def test_deadlines_and_effort(self):
         output = self.invoke(
+            task("alarm", impact=1, effort=5, urgency=5),
             task("labels", impact=1, effort=1, due=day(1)),
             task("inspection", impact=5, effort=5, due=day(3)),
             task("placards", impact=1, effort=1, due=day(0)),
@@ -59,12 +62,28 @@ class StoreTest(unittest.TestCase):
         )
         self.assertEqual(
             [(r["id"], r["urgency"], r["score"]) for r in output],
-            [("inspection", 4, 32), ("placards", 5, 19), ("labels", 5, 19), ("report", 1, 16)],
+            [("alarm", 5, 15), ("inspection", 4, 32), ("placards", 4, 16),
+             ("labels", 4, 16), ("report", 1, 16)],
         )
         self.assertEqual(output[-1]["status"], "later")
         self.assertEqual(self.invoke(), output)
         self.assertEqual(self.directory.stat().st_mode & 0o077, 0)
         self.assertEqual((self.directory / "tasks.json").stat().st_mode & 0o077, 0)
+
+    def test_ratings_need_distinct_explanations(self):
+        draft = task("signs")
+        for key in ("reason", "urgencyReason", "effortReason"):
+            self.invoke({k: v for k, v in draft.items() if k != key}, succeeds=False)
+            self.invoke(draft | {key: " "}, succeeds=False)
+        self.invoke(draft | {"urgencyReason": " " + draft["reason"].upper()}, succeeds=False)
+        original = self.invoke(draft)
+        for rating in ("impact", "urgency", "effort"):
+            self.invoke({"id": "signs", "revision": 1, rating: 4}, succeeds=False)
+        self.assertEqual(self.invoke(), original)
+        (updated,) = self.invoke({"id": "signs", "revision": 1, "urgency": 5,
+                                  "urgencyReason": "Guests are entering the wrong room now."})
+        self.assertEqual(updated["urgency"], 5)
+        self.assertEqual(updated["reason"], draft["reason"])
 
     def test_recurring_completion_and_correction(self):
         self.invoke(task("filters", available=day(-2), due=day(1), repeatDays=14))

@@ -12,9 +12,23 @@ Run `daybook help` for the fields. Write a JSON array to `daybook apply` on stdi
 
 ## Rank and revisit
 
-Rate impact, urgency and effort individually from 1 to 5. Consider consequences, time pressure and work required, in that order. Reserve high impact for consequential losses. Enter the underlying urgency before deadline adjustments. Use real local dates only. Put any exact cutoff in the next step. Set `available` for a future start, or `waiting` for a specific outside dependency. Use `repeatDays` only for confirmed fixed intervals. Keep one ID across occurrences.
+Choose each rating independently. Start with the facts, then pick the closest description. Rate the whole remaining task, including the user's active work to finish it. Exclude time spent waiting on others.
 
-Record a short event when evidence changes a rating, next step or state. Mark done on user confirmation or strong matching evidence. An order receipt can close placing an order, but cannot prove delivery. Respect dismissals and manual corrections. Never resurrect old work from the same evidence.
+| Rating | Impact if skipped | Urgency if delayed | Effort to finish |
+| --- | --- | --- | --- |
+| 5 | Life or death or catastrophic loss | Act now to prevent a specific immediate consequence | Exceptionally demanding mental work |
+| 4 | A serious loss is likely | Act soon to avoid a concrete problem | Substantial concentration, planning or coordination |
+| 3 | An important but manageable setback | Delay has a meaningful cost, even without a deadline | Several steps requiring some thought |
+| 2 | A bothersome problem | Acting sooner helps a little | A straightforward routine task |
+| 1 | A trivial annoyance | Waiting costs nothing | A couple of clicks |
+
+Write three short, distinct explanations. For `impact`, use `reason` to name what is at stake. For `urgency`, use `urgencyReason` to say what changes if the task waits. For `effort`, use `effortReason` to name the work involved. Use concrete evidence that distinguishes the selected rating from its neighbors. Verify uncertain facts or say what is unknown. Avoid repeating the title or the scale description.
+
+Enter the underlying urgency (`baseUrgency` in the list). A deadline can raise it to 2 within 14 days, 3 within seven, or 4 within three. Only assign 5 when waiting would cause a problem now. All such tasks rank first. Account for lead time when assessing how long it is safe to wait.
+
+Use real local dates only. Put any exact cutoff in the next step. Set `available` for a future start, or `waiting` for a specific outside dependency. Use `repeatDays` only for confirmed fixed intervals. Keep one ID across occurrences.
+
+Reassess the ratings when circumstances change, including at the next occurrence of a recurring task. Send each changed rating with its corresponding explanation. Record a short event when evidence changes a rating, next step or state. Mark done on user confirmation or strong matching evidence. An order receipt can close placing an order, but cannot prove delivery. Respect dismissals and manual corrections. Never resurrect old work from the same evidence.
 
 ## Reminders
 

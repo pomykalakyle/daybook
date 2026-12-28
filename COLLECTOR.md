@@ -12,19 +12,21 @@ Run `daybook help` for the fields. Write a JSON array to `daybook apply` on stdi
 
 ## Rank and revisit
 
-Choose each rating independently. Start with the facts, then pick the closest description. Rate the whole remaining task, including the user's active work to finish it. Exclude time spent waiting on others.
+Choose each rating independently. Start with the facts, then pick the closest description. Rate the whole remaining task, including the user's active work to finish it. Include preparation, review and revisions. Exclude time spent waiting on others.
 
 | Rating | Impact if skipped | Urgency if delayed | Effort to finish |
 | --- | --- | --- | --- |
 | 5 | Life or death or catastrophic loss | Act now to prevent a specific immediate consequence | Exceptionally demanding mental work |
 | 4 | A serious loss is likely | Act soon to avoid a concrete problem | Substantial concentration, planning or coordination |
 | 3 | An important but manageable setback | Delay has a meaningful cost, even without a deadline | Several steps requiring some thought |
-| 2 | A bothersome problem | Acting sooner helps a little | A straightforward routine task |
+| 2 | A bothersome problem | Acting sooner helps a little | A routine task such as drafting a simple email |
 | 1 | A trivial annoyance | Waiting costs nothing | A couple of clicks |
 
-Write three short, distinct explanations. For `impact`, use `reason` to name what is at stake. For `urgency`, use `urgencyReason` to say what changes if the task waits. For `effort`, use `effortReason` to name the work involved. Use concrete evidence that distinguishes the selected rating from its neighbors. Verify uncertain facts or say what is unknown. Avoid repeating the title or the scale description.
+Write three short, distinct explanations. For `impact`, use `reason` to name what the person stands to lose or gain, how much, and what makes that outcome plausible. A rule or obligation alone says little about impact. Distinguish the likely outcome from a worst case. A serious but remote possibility alone does not justify a 4.
 
-Enter the underlying urgency (`baseUrgency` in the list). A deadline can raise it to 2 within 14 days, 3 within seven, or 4 within three. Only assign 5 when waiting would cause a problem now. All such tasks rank first. Account for lead time when assessing how long it is safe to wait.
+For `urgency`, use `urgencyReason` to say what changes if the task waits. For `effort`, use `effortReason` to name the work involved. Use concrete evidence that distinguishes the selected rating from its neighbors. Verify uncertain facts or say what is unknown. Avoid repeating the title or the scale description.
+
+Enter the underlying urgency (`baseUrgency` in the list). A deadline can raise it to 2 within 14 days, 3 within seven, or 4 within three. Only assign 5 when waiting would cause a problem now. All such tasks rank first. Within each group the base score is impact times urgency. Effort 1 doubles the score and effort 2 adds 50%. Higher effort leaves it unchanged. Lower effort breaks ties, then earlier deadlines. Account for lead time when assessing how long it is safe to wait.
 
 Use real local dates only. Put any exact cutoff in the next step. Set `available` for a future start, or `waiting` for a specific outside dependency. Use `repeatDays` only for confirmed fixed intervals. Keep one ID across occurrences.
 

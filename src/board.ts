@@ -85,16 +85,22 @@ export function start(raw: Partial<Preferences>): Session {
   }
 }
 
+export function effortMultiplier(effort: number) {
+  return effort === 1 ? 2 : effort === 2 ? 1.5 : 1
+}
+
 export function group(tasks: Task[]) {
   const groups: Record<Tab, Task[]> = { open: [], waiting: [], later: [], done: [], dismissed: [] }
-  // An open window keeps its native worker across live UI releases. Only an
-  // explicit 5 can take precedence, even if the worker boosted a due date to 5.
+  // A live release can still be connected to a worker with the prior scoring
+  // rules. Derive the displayed score and order from the ratings together.
   for (const task of tasks) {
-    const boosted = task.urgency === 5 && task.baseUrgency < 5
-    groups[task.status].push(boosted ? { ...task, urgency: 4, score: task.score - 3 } : task)
+    const urgency = task.baseUrgency === 5 ? 5 : Math.min(task.urgency, 4)
+    groups[task.status].push({ ...task, urgency, score: task.impact * urgency * effortMultiplier(task.effort) })
   }
   groups.open.sort((a, b) => Number(b.urgency === 5) - Number(a.urgency === 5)
-    || b.score - a.score || (a.due ?? "9999-12-31").localeCompare(b.due ?? "9999-12-31"))
+    || b.score - a.score || a.effort - b.effort
+    || (a.due ?? "9999-12-31").localeCompare(b.due ?? "9999-12-31")
+    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   groups.later.sort((a, b) => (a.available ?? "9999").localeCompare(b.available ?? "9999"))
   for (const group of [groups.done, groups.dismissed])
     group.sort((a, b) => b.history[0].at.localeCompare(a.history[0].at))

@@ -33,7 +33,7 @@ daybook open
 
 Each [rating](COLLECTOR.md#rank-and-revisit) runs from 1 to 5 and needs its own explanation. Expand **Why this ranking** to see what is at stake, how long it can wait and how much work is involved.
 
-Tasks that require immediate action (urgency 5) come first. Within each group, tasks sort by `5 × impact + 3 × urgency - effort`, with earlier deadlines breaking ties. A deadline raises urgency to at least 2 within 14 days, 3 within seven days and 4 within three days. Only an explicit rating can set urgency to 5. Completing a repeating task moves it to its next window and keeps its history.
+Tasks that require immediate action (urgency 5) come first. Within each group, higher scores come first. Start with `impact × urgency`. Double the score for effort 1 and multiply it by 1.5 for effort 2. Effort 3 through 5 keeps the base score. Lower effort breaks ties, followed by the earlier deadline. A deadline raises urgency to at least 2 within 14 days, 3 within seven days and 4 within three days. Only an explicit rating can set urgency to 5. Completing a repeating task moves it to its next window and keeps its history.
 
 I use [collector instructions](COLLECTOR.md) with T3 Code, an existing Gmail audit and a texting assistant. The assistant reads sources, matches evidence to tasks and decides when to follow up. The React interface runs locally in a sandboxed Electron window without a web server or account credentials. The installation includes the desktop list and CLI. You supply the agent and its triggers.
 

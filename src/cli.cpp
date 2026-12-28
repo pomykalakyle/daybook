@@ -16,11 +16,13 @@ daybook apply     Apply a JSON array from stdin and print the updated list
 daybook open      Open the desktop app
 
 New tasks require id, title, next, source and three ratings, each with a distinct reason:
-impact + reason             What happens if the task is skipped?
+impact + reason             What is the likely practical consequence of skipping it?
 urgency + urgencyReason     What happens if it waits? Reserve 5 for immediate harm from delay.
 effort + effortReason       What active work does finishing it require?
 Include the corresponding explanation whenever a rating changes.
 Urgency 5 ranks first. Dates alone can raise urgency only as high as 4.
+Base score = impact × urgency. Effort 1 doubles it and effort 2 adds 50%.
+For equal scores, prefer lower effort, then earlier deadlines.
 Use a lowercase slug for id and 1 to 5 for each rating. Optional fields:
 link, due and available (YYYY-MM-DD), repeatDays, status, event, eventSource and at.
 For updates send id, current revision and changed fields only.

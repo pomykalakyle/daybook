@@ -182,6 +182,9 @@ export class View {
 export function mount(live: Live) {
   const previous = live.view
   const focus = document.activeElement?.id
+  // A scoring change can move the focused row to a different slot.
+  const slot = focus?.match(/^task(\d+)$/)
+  const focusedId = slot && previous?.rows[Number(slot[1])]?.id
   previous?.remember()
   const next = new View(live)
   const style = document.createElement("style")
@@ -200,6 +203,7 @@ export function mount(live: Live) {
   live.view = next
   next.restore()
   if (live.session.help) next.root.querySelector("dialog")!.showModal()
-  if (focus) document.getElementById(focus)?.focus({ preventScroll: true })
+  const target = focusedId ? "task" + next.rows.findIndex(row => row.id === focusedId) : focus
+  if (target) document.getElementById(target)?.focus({ preventScroll: true })
   document.addEventListener("keydown", next.key, { signal: next.events.signal })
 }

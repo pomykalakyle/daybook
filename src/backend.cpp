@@ -266,7 +266,9 @@ void Backend::publish(const QJsonObject &records) {
         result["status"] = state(row, today);
         result["baseUrgency"] = row["urgency"].toInt();
         result["urgency"] = urgency;
-        result["score"] = 5 * row["impact"].toInt() + 3 * urgency - row["effort"].toInt();
+        const int effort = row["effort"].toInt();
+        const double multiplier = effort == 1 ? 2.0 : effort == 2 ? 1.5 : 1.0;
+        result["score"] = row["impact"].toInt() * urgency * multiplier;
         result["canUndo"] = row.contains("previous") && result["status"] == "later";
         result.remove("previous");
         tasks.append(result);
@@ -277,9 +279,12 @@ void Backend::publish(const QJsonObject &records) {
         const bool rightNow = right.value("urgency").toInt() == 5;
         if (leftNow != rightNow)
             return leftNow;
-        const int delta = left.value("score").toInt() - right.value("score").toInt();
+        const double delta = left.value("score").toDouble() - right.value("score").toDouble();
         if (delta != 0)
             return delta > 0;
+        const int effort = left.value("effort").toInt() - right.value("effort").toInt();
+        if (effort != 0)
+            return effort < 0;
         return left.value("due", "9999-12-31").toString() < right.value("due", "9999-12-31").toString();
     });
     if (m_tasks != tasks || m_day != today || !m_error.isEmpty()) {

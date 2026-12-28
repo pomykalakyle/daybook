@@ -4,7 +4,7 @@ import {
   Clock3, History, Inbox, Keyboard, Repeat2, RotateCcw, X, CircleX, type LucideIcon,
 } from "lucide-react"
 import type { View } from "./app"
-import { tabs, type Task } from "./board"
+import { effortMultiplier, tabs, type Task } from "./board"
 import { Landscape } from "./landscape"
 
 const icon = (Icon: LucideIcon) => <Icon strokeWidth={1.8} aria-hidden="true" />
@@ -88,7 +88,7 @@ export function Screen({ view }: { view: View }) {
           {ranked ? <span className="rank">#{index + 1}</span> : null}
           {ranked && row.urgency === 5 ? <span className="now">{tr("Now")}</span> : null}
           <span className="title">{row.title}</span>{deadline(row)}
-          {ranked ? <span className="points">{tr("%1 pts").replace("%1", String(row.score))}</span> : null}
+          {ranked ? <span className="points">{row.score === 1 ? tr("1 pt") : tr("%1 pts").replace("%1", String(row.score))}</span> : null}
         </button>
       )}
       {!rows.length ? <p className="empty">{tr("No tasks here")}</p> : null}
@@ -97,27 +97,25 @@ export function Screen({ view }: { view: View }) {
 
   function ranking(row: Task) {
     const rank = view.place.index + 1
-    const immediate = row.urgency === 5
-    const showOverride = immediate || rows.some(other => other.urgency === 5 && other.score <= row.score)
-    const tied = [rank - 1, rank + 1].filter(n =>
-      rows[n - 1]?.score === row.score && (rows[n - 1].urgency === 5) === immediate)
-    const equal = tied.filter(n => rows[n - 1].due === row.due)
+    const multiplier = effortMultiplier(row.effort)
+    const calculation = (multiplier > 1
+      ? tr("Impact %1 × urgency %2 × %3 for effort %4")
+        .replace("%3", String(multiplier)).replace("%4", String(row.effort))
+      : tr("Impact %1 × urgency %2"))
+      .replace("%1", String(row.impact)).replace("%2", String(row.urgency))
     const raised = row.due && row.urgency > row.baseUrgency
       ? tr("The %1 deadline raises urgency from %2 to %3.")
         .replace("%1", date(row.due, false)).replace("%2", String(row.baseUrgency)).replace("%3", String(row.urgency))
       : ""
     const factors = [
-      { name: tr("Impact"), rating: row.impact, points: row.impact * 5,
-        reason: row.reason, rule: tr("Each level of impact adds 5 points.") },
-      { name: tr("Urgency"), rating: row.urgency, points: row.urgency * 3,
-        reason: [row.urgencyReason, raised].filter(Boolean).join(" "), rule: tr("Each level of urgency adds 3 points.") },
-      { name: tr("Effort"), rating: row.effort, points: -row.effort,
-        reason: row.effortReason, rule: tr("Each level of effort subtracts 1 point.") },
+      { name: tr("Impact"), rating: row.impact, reason: row.reason },
+      { name: tr("Urgency"), rating: row.urgency, reason: [row.urgencyReason, raised].filter(Boolean).join(" ") },
+      { name: tr("Effort"), rating: row.effort, reason: row.effortReason },
     ]
     return <section className="ranking">
       <h3 className="priority">
         {tr("Rank %1 of %2").replace("%1", String(rank)).replace("%2", String(rows.length))}
-        <span>{tr("%1 points").replace("%1", String(row.score))}</span>
+        <span title={calculation}>{row.score === 1 ? tr("1 point") : tr("%1 points").replace("%1", String(row.score))}</span>
       </h3>
       <div className="scores">
         {factors.map(({ name, rating }) => <div key={name} className="score" title={name + " " + rating + " / 5"}>
@@ -131,16 +129,10 @@ export function Screen({ view }: { view: View }) {
         {tr("Why this ranking")} {icon(ChevronDown)}
       </button>
       {prefs.explain ? <div className="reasons">
-        {factors.map(({ name, rating, points, reason, rule }) => <div key={name} className="reason">
+        {factors.map(({ name, rating, reason }) => <div key={name} className="reason">
           <strong>{name} <b>{rating}/5</b></strong>
           <p>{reason}</p>
-          <span className="contribution" title={rule}>
-            {tr("%1 pts").replace("%1", points > 0 ? "+" + points : "−" + Math.abs(points))}
-          </span>
         </div>)}
-        {showOverride ? <p>{tr("Tasks marked Now have urgency 5 and rank first regardless of points.")}</p> : null}
-        {tied.length > equal.length ? <p>{tr("Earlier deadlines come first at the same score.")}</p> : null}
-        {equal.length ? <p>{tr("Equal priority with %1.").replace("%1", equal.map(n => "#" + n).join(", "))}</p> : null}
       </div> : null}
     </section>
   }

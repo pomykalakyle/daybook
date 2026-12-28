@@ -210,12 +210,10 @@ h1 {
 #ranking[aria-expanded=true] svg { transform: rotate(180deg) }
 .now { color: var(--alert); font-size: .92rem; font-weight: 650 }
 .reasons { margin-top: .75rem; display: grid; gap: .9rem; line-height: 1.5; text-wrap: pretty }
-.reason { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr) 4rem; gap: 1.2rem; align-items: baseline }
-.contribution { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 550 }
+.reason { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); gap: 1.2rem; align-items: baseline }
 .reason strong { display: flex; justify-content: space-between; font-weight: 600 }
 .reason b { color: var(--accent); font-weight: 600 }
 .reasons p { color: var(--soft) }
-.reasons > p { font-size: .94rem }
 .history h3 { display: flex; align-items: center; gap: .55rem }
 .history h3 svg { color: var(--soft) }
 ol { list-style: none; padding: 0; margin-top: 1.5rem }
@@ -263,9 +261,8 @@ dd { color: var(--accent); text-align: right }
   .task:has(.points) time { margin-left: auto }
 }
 @container (width < 34rem) {
-  .reason { grid-template-columns: auto 1fr; gap: .2rem 1rem }
-  .reason strong { gap: .55rem }
-  .reason p { grid-area: 2 / 1 / auto / -1 }
+  .reason { grid-template-columns: 1fr; gap: .2rem }
+  .reason strong { justify-content: start; gap: .55rem }
 }
 @container (width < 26rem) {
   .task { gap: .7rem; padding-inline: .65rem; font-size: 1rem }

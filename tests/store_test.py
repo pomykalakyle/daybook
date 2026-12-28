@@ -57,13 +57,22 @@ class StoreTest(unittest.TestCase):
             task("alarm", impact=1, effort=5, urgency=5),
             task("labels", impact=1, effort=1, due=day(1)),
             task("inspection", impact=5, effort=5, due=day(3)),
+            task("permit", impact=4, urgency=4, effort=5),
+            task("contract", impact=5, urgency=3, effort=4),
+            task("email", impact=3, urgency=3, effort=2),
+            task("booking", impact=3, urgency=4, effort=3),
+            task("schedule", impact=3, urgency=4, effort=4, due=day(1)),
+            task("display", impact=2, urgency=2, effort=2, due=day(12)),
+            task("guide", impact=2, urgency=2, effort=1),
             task("placards", impact=1, effort=1, due=day(0)),
-            task("report", available=day(4), due=day(16)),
+            task("report", effort=3, available=day(4), due=day(16)),
         )
         self.assertEqual(
             [(r["id"], r["urgency"], r["score"]) for r in output],
-            [("alarm", 5, 15), ("inspection", 4, 32), ("placards", 4, 16),
-             ("labels", 4, 16), ("report", 1, 16)],
+            [("alarm", 5, 5), ("inspection", 4, 20), ("permit", 4, 16),
+             ("contract", 3, 15), ("email", 3, 13.5), ("booking", 4, 12),
+             ("schedule", 4, 12), ("placards", 4, 8), ("labels", 4, 8),
+             ("guide", 2, 8), ("display", 2, 6), ("report", 1, 3)],
         )
         self.assertEqual(output[-1]["status"], "later")
         self.assertEqual(self.invoke(), output)

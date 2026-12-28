@@ -1,0 +1,285 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  font: clamp(14px, min(.35vw + 9px, 2.4vh), 21px)/1.45 "Adwaita Sans", "Inter", sans-serif;
+  --book: "P052", "Palatino Linotype", "Liberation Serif", serif;
+}
+body, h1, h2, h3, p, ol, dl, dd { margin: 0 }
+body { overflow: hidden }
+main {
+  --soft: color-mix(in srgb, var(--ink) 71%, var(--panel));
+  --quiet: color-mix(in srgb, var(--ink) 59%, var(--panel));
+  --line: color-mix(in srgb, var(--ink) 13%, var(--panel));
+  --hover: color-mix(in srgb, var(--ink) 7%, transparent);
+  --page: color-mix(in srgb, var(--base) 46%, var(--panel));
+  --sun: color-mix(in srgb, var(--accent) 74%, white);
+  --sky: color-mix(in srgb, var(--selected) 80%, var(--ink));
+  --rose: color-mix(in srgb, var(--alert) 75%, var(--selected));
+  --far: color-mix(in srgb, var(--rose) 45%, var(--selected));
+  --ridge: color-mix(in srgb, var(--rose) 19%, var(--selected));
+  --rail: clamp(13.3rem, min(16vw, 30vh), 17rem);
+  color: var(--ink);
+  background: var(--base);
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  grid-template-rows: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  user-select: none;
+}
+button:hover { background: var(--hover); color: var(--ink) }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+button svg, .dates svg, h3 svg { width: 1.25rem; height: 1.25rem; flex: none }
+aside { display: flex; flex-direction: column; background: var(--panel); overflow: hidden }
+aside header {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: .65rem;
+  margin: 0 1.45rem;
+  height: 6.2rem;
+  letter-spacing: -.05rem;
+  font: bold 1.7rem/1 var(--book);
+}
+aside header span { padding-top: .32rem }
+aside header svg { width: 2.25rem; color: var(--accent) }
+nav { margin: 1rem .8rem; flex-shrink: 0 }
+nav button {
+  width: 100%;
+  justify-content: flex-start;
+  font-weight: 520;
+  color: var(--soft);
+  padding: 0 1rem;
+  height: 3rem;
+  margin: .2rem 0;
+  gap: .85rem;
+}
+nav small { margin-left: auto; font-size: .91rem; font-variant-numeric: tabular-nums }
+nav button[aria-current=true] { background: var(--selected); color: var(--ink); font-weight: 660 }
+nav button[aria-current=true] svg, nav button[aria-current=true] small { color: var(--accent) }
+.landscape { margin-top: auto; min-height: 0; overflow: hidden; display: flex; align-items: end; mask-image: linear-gradient(transparent, black 14%) }
+.landscape svg { width: 100%; height: auto; display: block; flex-shrink: 0 }
+footer {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--base);
+  padding: .7rem 1.1rem 1.4rem;
+  color: var(--soft);
+}
+footer button, dialog button { width: 2.2rem; height: 2.2rem; border-radius: calc(.7 * var(--radius)) }
+.scheme { display: flex; align-items: center; padding: .15rem; background: var(--hover); border-radius: var(--radius) }
+#schemeName { min-width: 4rem; text-align: center; font-weight: 580; color: var(--accent); font-size: .93rem }
+#shortcuts svg { width: 1.45rem; height: auto }
+.workspace { min-height: 0; display: flex; flex-direction: column }
+[role=alert] { padding: .8rem 1.5rem; color: var(--alert); overflow-wrap: anywhere }
+.split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(20rem, var(--split), min(51rem, 100% - 24rem)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+#divider {
+  position: relative;
+  grid-area: 1 / 2;
+  margin-left: -5px;
+  width: 10px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+}
+#divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 5px 0 4px;
+  background: var(--line);
+}
+#divider:is(:hover, :active)::before { background: var(--accent) }
+#list, #detail { overflow-y: auto; overflow-x: hidden; container-type: inline-size; overflow-anchor: none }
+#list { padding: 0 clamp(.8rem, 1.45vw, 2rem) 2rem }
+.list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 1rem;
+  padding: 0;
+  height: 6.2rem;
+}
+h2 { font-size: 1.48rem; letter-spacing: -.035em; font-weight: 660 }
+time { color: var(--soft); font-size: .92rem; white-space: nowrap; font-variant-numeric: tabular-nums }
+.task {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  min-height: clamp(3.25rem, 6.4vh, 4.15rem);
+  padding: .7rem 1.05rem;
+  gap: 1rem;
+  margin-bottom: .22rem;
+  font-size: 1.07rem;
+  font-weight: 510;
+  line-height: 1.4;
+}
+.rank {
+  flex: none;
+  color: var(--quiet);
+  min-width: 1.24rem;
+  text-align: center;
+  font-weight: 560;
+  font-size: .94rem;
+  font-variant-numeric: tabular-nums;
+}
+.task.chosen {
+  background: color-mix(in srgb, var(--selected) 82%, var(--base));
+  color: var(--ink);
+  font-weight: 630;
+}
+.chosen .rank { color: var(--accent) }
+.title { overflow-wrap: anywhere }
+.task time { margin-left: auto; display: flex; align-items: center; gap: .4rem; font-weight: 500 }
+.task time svg { width: 1rem; height: 1rem }
+.task time.urgent, .dates .urgent { color: var(--alert); font-weight: 670 }
+h3 { font-size: 1.07rem; font-weight: 620 }
+.empty { margin: 1rem; color: var(--soft) }
+#detail { background: var(--page); grid-area: 1 / 2 }
+article {
+  padding: 2rem clamp(1.5rem, 7cqw, 4rem);
+  overflow-wrap: anywhere;
+}
+.action, .history { max-width: 43rem }
+h1 {
+  font: bold clamp(1.8rem, 5.2cqw, 2.45rem)/1.2 var(--book);
+  letter-spacing: -.025em;
+  text-wrap: pretty;
+  margin-top: .12em;
+}
+.dates, .dates span { display: flex; align-items: center; gap: .5rem }
+.dates { gap: 1rem; flex-wrap: wrap; color: var(--soft); font-size: .95rem }
+.dates:has(span) { margin-top: .66rem }
+.dates svg { width: 1.08rem; height: 1.08rem }
+.next { margin-top: 2.3rem }
+.next h3 { color: var(--soft); font-size: .97rem; margin-bottom: .38rem; font-weight: 570 }
+.next p { font-size: 1.16rem; line-height: 1.56; text-wrap: pretty }
+.buttons { display: flex; margin-top: 1.4rem; gap: .72rem; flex-wrap: wrap }
+.buttons button { font-size: .98rem; font-weight: 600; padding: .68rem 1.15rem }
+#primary { background: var(--accent); color: var(--base) }
+#primary svg { stroke-width: 2.3 }
+#primary:hover { background: var(--sun) }
+#dismiss { color: var(--soft); box-shadow: inset 0 0 0 1px var(--line) }
+#dismiss:hover { color: var(--ink) }
+.ranking, .history { margin-top: 2.15rem; border-top: 1px solid var(--line); padding-top: 1.8rem }
+.scores { display: flex; gap: clamp(1.3rem, 6cqw, 3.2rem) }
+.score { display: grid; grid-template-columns: auto auto; color: var(--soft); align-items: baseline; column-gap: .85rem }
+.score b { font-size: 1.08rem; font-weight: 620; color: var(--ink); text-align: right }
+.scale { grid-column: span 2; display: flex; gap: 3px; margin-top: .48rem }
+.scale i { flex: 1; height: .22rem; background: var(--line); border-radius: 2px }
+.scale .filled { background: var(--accent) }
+#ranking {
+  margin-top: 1.5rem;
+  padding: .28rem 0;
+  color: var(--soft);
+  font-size: .96rem;
+  font-weight: 550;
+}
+#ranking:hover { color: var(--ink); background: transparent }
+#ranking[aria-expanded=true] svg { transform: rotate(180deg) }
+.reason { margin-top: .5rem; line-height: 1.6; color: var(--soft); text-wrap: pretty }
+.history h3 { display: flex; align-items: center; gap: .55rem }
+.history h3 svg { color: var(--soft) }
+ol { list-style: none; padding: 0; margin-top: 1.5rem }
+li {
+  display: grid;
+  grid-template-columns: 1rem 5.1rem minmax(0, 1fr);
+  position: relative;
+  gap: .7rem;
+  align-items: baseline;
+  line-height: 1.55;
+  color: var(--ink);
+}
+li:not(:last-child) { padding-bottom: 1.4rem }
+li::before {
+  justify-self: center;
+  content: "";
+  background: var(--quiet);
+  width: .48rem;
+  height: .48rem;
+  border-radius: 50%;
+  transform: translateY(-.12rem);
+}
+li:first-child::before { background: var(--accent) }
+li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(.5rem - .5px);
+  top: 1.25rem;
+  bottom: -.28rem;
+  width: 1px;
+  background: var(--line);
+}
+li small { display: block; font-size: .89rem; color: var(--soft); margin-top: .18rem }
+li time { white-space: normal }
+dialog { background: var(--panel); border: 1px solid var(--line); color: inherit; padding: 1.6rem 2rem; border-radius: var(--radius) }
+dialog::backdrop { background: #0007 }
+dialog header { display: flex; align-items: center; justify-content: space-between; font-size: 1.28rem; font-weight: 620 }
+dl { margin-top: 1rem; display: grid; grid-template-columns: auto auto; gap: .8rem 3rem }
+dd { color: var(--accent); text-align: right }
+@container (width >= 37rem) {
+  .task time { margin-left: .45rem }
+}
+@container (width < 26rem) {
+  .task { gap: .7rem; padding-inline: .65rem; font-size: 1rem }
+  .task time svg { display: none }
+  .list-head { margin-inline: .75rem }
+  .score { column-gap: .52rem; font-size: .93rem }
+  .scores { gap: 1.1rem }
+  li { grid-template-columns: 1rem minmax(0, 1fr); gap: .15rem .6rem }
+  li div { grid-column: 2 }
+  .buttons button { padding-inline: .85rem }
+}
+@container (width >= 72rem) {
+  article { display: grid; grid-template-columns: 1.15fr 1fr; gap: 4cqw; padding-top: 2.5rem; max-width: 104rem }
+  .history { border: none; margin: 0; padding-top: .55rem }
+}
+@media (width < 1010px) {
+  main { --rail: 4.8rem }
+  aside header { justify-content: center; margin: 0 }
+  aside header span, nav span, #schemeName { display: none }
+  nav { margin-inline: .55rem }
+  nav button { position: relative; justify-content: center; padding: 0; height: 3.65rem; gap: .15rem; flex-direction: column }
+  nav small { margin: 0; font-size: .75rem }
+  footer { padding: .4rem .3rem .8rem; flex-direction: column; gap: .5rem }
+  .scheme button { width: 1.86rem }
+}
+@media (width < 750px) {
+  .split { grid-template-columns: 100%; grid-template-rows: clamp(9rem, var(--vertical), 100% - 14rem) minmax(0, 1fr) }
+  #detail, #divider { grid-area: 2 / 1 }
+  #divider { margin: -5px 0 0; width: auto; height: 10px; cursor: row-resize }
+  #divider::before { inset: 4px 0 5px }
+  .list-head { height: 4rem }
+  .task { min-height: 3rem; padding-block: .6rem }
+  article { padding-block: 1.3rem }
+  .dates:has(span) { margin-top: .3rem }
+  .next, .buttons { margin-top: 1rem }
+}
+@media (height < 625px) {
+  aside header { height: 4.2rem }
+  nav { margin-block: .25rem }
+  nav button { height: 2.95rem }
+  .landscape svg { max-height: 100%; min-height: 9rem }
+  .list-head { height: 4.2rem }
+}

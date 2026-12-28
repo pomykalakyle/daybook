@@ -5,12 +5,7 @@
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QLocalSocket>
-#include <QQmlApplicationEngine>
-#include <QQmlContext>
 #include <QSettings>
-#include <QQuickItem>
-#include <QQuickStyle>
-#include <QQuickWindow>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -29,19 +24,6 @@ bool write(const QString &path, const QByteArray &contents) {
 int lines(const QString &path) {
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? file.readAll().count('\n') : 0;
-}
-
-// The window's item with this objectName. What a Repeater, ListView or Loader
-// makes isn't a QObject child of the window, so findChild never finds it; walk
-// the items instead. Popups aren't items: find those with findChild.
-QQuickItem *item(QQuickItem *from, const QString &name) {
-    for (auto *child : from->childItems()) {
-        if (child->objectName() == name)
-            return child;
-        if (auto *found = item(child, name))
-            return found;
-    }
-    return nullptr;
 }
 
 // A hyprctl that answers with response.json beside it and counts its calls.
@@ -70,11 +52,11 @@ QStringList placeholders(const QString &text) {
 
 // Every text the sources hand to qsTr() or tr(), and whether a call passes it
 // a count. It walks the code a token at a time, so a string never hides a
-// comment or the other way round, C++'s adjacent literals join, and QML's
+// comment or the other way round, C++'s adjacent literals join, and TypeScript's
 // single quotes count. A text that isn't a literal can't be in a catalog.
 QMap<QString, bool> translatables(const QString &folder, QStringList *problems) {
     QMap<QString, bool> found;
-    for (const QFileInfo &info : QDir(folder).entryInfoList({"*.qml", "*.js", "*.cpp", "*.h"}, QDir::Files)) {
+    for (const QFileInfo &info : QDir(folder).entryInfoList({"*.ts", "*.cpp", "*.h"}, QDir::Files)) {
         QFile file(info.filePath());
         if (!file.open(QIODevice::ReadOnly))
             continue;
@@ -169,7 +151,6 @@ class DaybookTests : public QObject {
     Q_OBJECT
 
 private slots:
-    void initTestCase() { QQuickStyle::setStyle("Material"); }
 
 
     void themeFallsBack() {
@@ -292,7 +273,7 @@ private slots:
         // en.json is what translators work from: every text the sources
         // translate is in it, as itself or, when counted, as its English
         // plural forms, and nothing else is.
-        const QString sources = QFileInfo(QFINDTESTDATA("../src/Main.qml")).absolutePath();
+        const QString sources = QFileInfo(QFINDTESTDATA("../src/app.ts")).absolutePath();
         QStringList problems;
         const QMap<QString, bool> used = translatables(sources, &problems);
         const QJsonObject english = readCatalog(sources + "/i18n/en.json");
@@ -357,123 +338,6 @@ private slots:
             }
         }
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
-    }
-
-    void windowLoadsAndAnswersTheKeyboard() {
-        // A temp language and theme, so the test never depends on the desktop's.
-        QTemporaryDir dir;
-        QCoreApplication::setOrganizationName("DaybookTest");
-        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, dir.path());
-        Translator translator(dir.path() + "/language");
-        QCoreApplication::installTranslator(&translator);
-        Theme theme(dir.path());
-        qputenv("DAYBOOK_DIR", dir.path().toUtf8());
-        Backend backend;
-
-        QQmlApplicationEngine engine;
-        QStringList warnings;
-        connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
-            for (const auto &error : errors)
-                warnings << error.toString();
-        });
-        engine.rootContext()->setContextProperty("translator", &translator);
-        engine.rootContext()->setContextProperty("theme", &theme);
-        engine.rootContext()->setContextProperty("backend", &backend);
-        engine.load(QUrl("qrc:/Main.qml"));
-        QVERIFY(!engine.rootObjects().isEmpty());
-        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
-        QVERIFY(window);
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-        window->requestActivate();
-        QVERIFY(QTest::qWaitForWindowActive(window));
-
-        const auto create = [](QString id, int impact) {
-            return QJsonObject{{"id", id}, {"title", id}, {"next", "Check the plans"},
-                               {"reason", "Opening soon"}, {"source", "Studio"},
-                               {"impact", impact}, {"effort", 2}, {"urgency", 2}};
-        };
-        Backend agent;
-        QVERIFY(agent.apply({create("delivery", 3), create("supplies", 2)}));
-        auto *heading = item(window->contentItem(), "heading");
-        QVERIFY(heading);
-        QTRY_COMPARE(heading->property("text").toString(), "delivery");
-        QTest::keyClick(window, Qt::Key_N);
-        QCOMPARE(heading->property("text").toString(), "supplies");
-        QVERIFY(agent.apply({create("inspection", 5)}));
-        QTRY_COMPARE(backend.tasks().size(), 3);
-        QCOMPARE(heading->property("text").toString(), "supplies");
-        QTest::keyClick(window, Qt::Key_Space);
-        QTRY_COMPARE(heading->property("text").toString(), "delivery");
-        QTest::keyClick(window, Qt::Key_Z, Qt::ControlModifier);
-        QTRY_COMPARE(backend.tasks().last().toMap()["status"].toString(), "open");
-        QTest::keyClick(window, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
-        QTRY_COMPARE(backend.tasks().last().toMap()["status"].toString(), "done");
-        auto click = [window](const QString &name) {
-            auto *target = item(window->contentItem(), name);
-            QVERIFY(target);
-            QTest::mouseClick(window, Qt::LeftButton, {}, target->mapToScene(target->boundingRect().center()).toPoint());
-        };
-        click("nav3");
-        QTRY_COMPARE(heading->property("text").toString(), "supplies");
-        click("primary");
-        QTRY_COMPARE(heading->property("text").toString(), "");
-        click("nav0");
-        QTRY_COMPARE(heading->property("text").toString(), "delivery");
-        click("task0");
-        QTRY_COMPARE(heading->property("text").toString(), "inspection");
-
-        auto *grid = item(window->contentItem(), "grid");
-        auto *handle = item(window->contentItem(), "divider");
-        QVERIFY(grid && handle);
-        const auto startWidth = grid->width();
-        auto pos = handle->mapToScene(handle->boundingRect().center()).toPoint();
-        QTest::mousePress(window, Qt::LeftButton, {}, pos);
-        for (int x : {680, 560, 460, 420, 490, 540, 660, 700, 830}) {
-            QTest::mouseMove(window, {x, pos.y()}, 10);
-            QCoreApplication::processEvents();
-            QVERIFY(qAbs(grid->width() - x) < 18);
-        }
-        QTest::mouseRelease(window, Qt::LeftButton, {}, {830, pos.y()});
-        QVERIFY(grid->width() > startWidth);
-        QCOMPARE(heading->property("text").toString(), "inspection");
-
-        // Switching schemes must leave the selected task and the dragged split alone.
-        auto *scheme = item(window->contentItem(), "schemeName");
-        QVERIFY(scheme);
-        const auto initial = scheme->property("text").toString();
-        const auto beforeColor = window->color();
-        const auto splitWidth = grid->width();
-        QSet<QString> names;
-        QSet<QRgb> backgrounds;
-        for (int i = 0; i < 12; ++i) {
-            names.insert(scheme->property("text").toString());
-            backgrounds.insert(window->color().rgb());
-            QTest::keyClick(window, Qt::Key_T);
-        }
-        QCOMPARE(names.size(), 12);
-        QCOMPARE(backgrounds.size(), 12);
-        QCOMPARE(window->color(), beforeColor);
-        QCOMPARE(scheme->property("text").toString(), initial);
-        QTest::keyClick(window, Qt::Key_T, Qt::ShiftModifier);
-        QVERIFY(window->color() != beforeColor);
-        const auto last = window->color();
-        click("nextScheme");
-        QCOMPARE(window->color(), beforeColor);
-        click("previousScheme");
-        QCOMPARE(window->color(), last);
-        QCOMPARE(grid->width(), splitWidth);
-        QCOMPARE(heading->property("text").toString(), "inspection");
-        QTRY_COMPARE(QSettings().value("schemeName").toString(), scheme->property("text").toString());
-
-        auto *help = window->findChild<QObject *>("help");
-        QTest::keyClick(window, '?');
-        QTRY_VERIFY(help->property("opened").toBool());
-        // A Material popup animates out: `opened` drops at once, `visible` after.
-        QTest::keyClick(window, Qt::Key_Escape);
-        QTRY_VERIFY(!help->property("visible").toBool());
-
-        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
-        QCoreApplication::removeTranslator(&translator);
     }
 };
 

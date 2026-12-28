@@ -1,0 +1,19 @@
+{
+  "name": "daybook",
+  "private": true,
+  "scripts": {
+    "check": "tsc --noEmit",
+    "bundle": "esbuild src/app.ts --bundle --format=iife --loader:.css=text --loader:.svg=text --target=es2023"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  },
+  "dependencies": {
+    "lit-html": "3.3.3",
+    "lucide": "1.96.0"
+  },
+  "type": "module"
+}

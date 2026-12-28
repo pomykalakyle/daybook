@@ -1,9 +1,11 @@
 # Daybook
 
-Start with what needs doing next. Compare tasks in one stable table, one line per task, dates aligned and numbers centered under their headings. Hide less important columns as the pane shrinks. Keep the selected task, next action and controls together. Put explanations behind a disclosure. Preserve selection, split and scroll on refresh. Keep copy short and use tooltips for secondary context.
+Design for choosing one obligation and acting on it. Follow the Work Board pattern with status navigation, a quiet ranked list and the selected task beside it. Keep deadlines easy to find. Show scoring factors and the explanation with the selected task. A table suits dense data comparisons elsewhere. Here it distracted from the task itself.
 
-Check the rendered app with a busy list and long titles. Drag both ways through column changes and inspect the list and details together, including expanded history, short lists and empty states. Use offscreen Qt and synthetic data. Run bin/test before committing.
+Keep the selected task, next action and controls together. Preserve selection, split and scroll on refresh. Keep copy short and use tooltips for secondary context. Keep Daybook visually distinct from Video Manager. Use the active color scheme for all interface surfaces and states. Switching schemes must preserve the workspace.
+
+Write the web interface and interaction logic in strict TypeScript. Keep code and data updates live in the same window. Preserve the active list, task, focus, scroll positions, divider, theme and undo history across releases. A failed update must leave the working view usable.
+
+Check the rendered app with a busy list and long titles. Drag both ways through layout changes and inspect the list and details together, including expanded history, short lists and empty states. Use offscreen Qt and synthetic data. Run bin/test before committing. For local updates, install the tested build with cmake --install build --prefix "$HOME/.local". Leave the open app running.
 
 This repository is public. Never check in real tasks, source excerpts, IDs, private instructions, paths, schedules, logs, credentials or screenshots of user data. Use an isolated DAYBOOK_DIR for tests. Keep personal ranking preferences and integration configuration outside this checkout.
-
-Keep Daybook visually distinct from Video Manager. Use the active color scheme for all interface surfaces and states. Keep switching schemes in place without changing the task or pane layout.

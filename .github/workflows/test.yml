@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install the package's dependencies
-        run: pacman -S --noconfirm --needed base-devel cmake dbus qt6-base qt6-declarative qt6-svg python ttf-liberation
+        run: pacman -S --noconfirm --needed base-devel cmake dbus qt6-base qt6-webengine qt6-webchannel qt6-svg nodejs npm python ttf-liberation
 
       - name: Set up a user and a locale like a desktop's
         # Root can read any file, so tests about unreadable ones need an ordinary user, with a second group for tests that change a file's group; and the container generates no locale.
@@ -37,7 +37,8 @@ jobs:
           locale-gen
 
       - name: Build
-        run: su tester -c bin/build
+        run: su tester -c 'npm ci && bin/build'
 
       - name: Test
-        run: su tester -c 'LANG=en_US.UTF-8 dbus-run-session -- bin/test'
+        # The isolated CI container does not allow nested user namespaces.
+        run: su tester -c 'LANG=en_US.UTF-8 QTWEBENGINE_DISABLE_SANDBOX=1 dbus-run-session -- bin/test'

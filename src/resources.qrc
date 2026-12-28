@@ -1,7 +1,6 @@
 <RCC>
     <qresource prefix="/">
-        <file alias="Main.qml">Main.qml</file>
-        <file>Schemes.qml</file>
+        <file>index.html</file>
         <file alias="daybook.svg">../share/daybook.svg</file>
         <file alias="i18n/en.json">i18n/en.json</file>
     </qresource>

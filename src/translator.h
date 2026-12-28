@@ -10,9 +10,8 @@
 
 // Follows the language picked under Omarchy's Setup > Region > Language. Catalogs are
 // flat JSON objects from English source text to translation, one per Omarchy
-// language code (i18n/da.json, i18n/pt-BR.json), so QML keeps plain
-// qsTr("Save") and C++ keeps tr("Save"). A counted string,
-// qsTr("%n clips", "", count), maps to an object of plural forms keyed by
+// language code (i18n/da.json, i18n/pt-BR.json). The desktop bridge passes
+// translated labels to TypeScript. Counted strings use plural forms keyed by
 // CLDR category ({"one": "%n klip", "other": "%n klip"}).
 class Translator : public QTranslator {
     Q_OBJECT

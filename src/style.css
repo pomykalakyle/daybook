@@ -193,13 +193,12 @@ h1 {
 .ranking, .history { margin-top: 2.15rem; border-top: 1px solid var(--line); padding-top: 1.8rem }
 .priority { display: flex; align-items: baseline; gap: .75rem; margin-bottom: 1.2rem }
 .priority span { color: var(--accent); font-weight: 600 }
-.scores { display: flex; gap: clamp(1.3rem, 6cqw, 3.2rem) }
-.score { display: grid; grid-template-columns: auto auto; color: var(--soft); align-items: baseline; column-gap: .85rem }
-.score b { font-size: 1.08rem; font-weight: 620; color: var(--ink); text-align: right }
+.scores { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 23rem; gap: clamp(1.3rem, 5cqw, 2.5rem) }
+.score { display: grid; grid-template-columns: max-content 1fr; color: var(--soft); align-items: baseline; column-gap: .65rem }
+.score b { font-size: 1.08rem; font-weight: 620; color: var(--ink) }
 .scale { grid-column: span 2; display: flex; gap: 3px; margin-top: .48rem }
 .scale i { flex: 1; height: .22rem; background: var(--line); border-radius: 2px }
 .scale .filled { background: var(--accent) }
-.contribution { grid-column: span 2; margin-top: .5rem; white-space: nowrap; font-size: .92rem; color: var(--ink) }
 #ranking {
   margin-top: 1.5rem;
   padding: .28rem 0;
@@ -211,7 +210,8 @@ h1 {
 #ranking[aria-expanded=true] svg { transform: rotate(180deg) }
 .now { color: var(--alert); font-size: .92rem; font-weight: 650 }
 .reasons { margin-top: .75rem; display: grid; gap: .9rem; line-height: 1.5; text-wrap: pretty }
-.reason { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: 1.2rem; align-items: baseline }
+.reason { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr) 4rem; gap: 1.2rem; align-items: baseline }
+.contribution { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 550 }
 .reason strong { display: flex; justify-content: space-between; font-weight: 600 }
 .reason b { color: var(--accent); font-weight: 600 }
 .reasons p { color: var(--soft) }
@@ -262,11 +262,16 @@ dd { color: var(--accent); text-align: right }
   .points { display: none }
   .task:has(.points) time { margin-left: auto }
 }
+@container (width < 34rem) {
+  .reason { grid-template-columns: auto 1fr; gap: .2rem 1rem }
+  .reason strong { gap: .55rem }
+  .reason p { grid-area: 2 / 1 / auto / -1 }
+}
 @container (width < 26rem) {
   .task { gap: .7rem; padding-inline: .65rem; font-size: 1rem }
   .task time svg { display: none }
   .list-head { margin-inline: .75rem }
-  .score { column-gap: .52rem; font-size: .93rem }
+  .score { column-gap: .42rem; font-size: .93rem }
   .scores { gap: 1.1rem }
   li { grid-template-columns: 1rem minmax(0, 1fr); gap: .15rem .6rem }
   li div { grid-column: 2 }

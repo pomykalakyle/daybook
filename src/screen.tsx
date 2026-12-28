@@ -96,11 +96,6 @@ export function Screen({ view }: { view: View }) {
   }
 
   function ranking(row: Task) {
-    const values = [
-      [tr("Impact"), row.impact, 5, row.reason],
-      [tr("Urgency"), row.urgency, 3, row.urgencyReason],
-      [tr("Effort"), row.effort, -1, row.effortReason],
-    ] as const
     const rank = view.place.index + 1
     const immediate = row.urgency === 5
     const showOverride = immediate || rows.some(other => other.urgency === 5 && other.score <= row.score)
@@ -111,29 +106,37 @@ export function Screen({ view }: { view: View }) {
       ? tr("The %1 deadline raises urgency from %2 to %3.")
         .replace("%1", date(row.due, false)).replace("%2", String(row.baseUrgency)).replace("%3", String(row.urgency))
       : ""
+    const factors = [
+      { name: tr("Impact"), rating: row.impact, points: row.impact * 5,
+        reason: row.reason, rule: tr("Each level of impact adds 5 points.") },
+      { name: tr("Urgency"), rating: row.urgency, points: row.urgency * 3,
+        reason: [row.urgencyReason, raised].filter(Boolean).join(" "), rule: tr("Each level of urgency adds 3 points.") },
+      { name: tr("Effort"), rating: row.effort, points: -row.effort,
+        reason: row.effortReason, rule: tr("Each level of effort subtracts 1 point.") },
+    ]
     return <section className="ranking">
       <h3 className="priority">
         {tr("Rank %1 of %2").replace("%1", String(rank)).replace("%2", String(rows.length))}
         <span>{tr("%1 points").replace("%1", String(row.score))}</span>
       </h3>
       <div className="scores">
-        {values.map(([name, value, weight]) => <div key={name} className="score" title={name + " " + value + " / 5"}>
-          <span>{name}</span><b>{value}</b>
+        {factors.map(({ name, rating }) => <div key={name} className="score" title={name + " " + rating + " / 5"}>
+          <span>{name}</span><b>{rating}</b>
           <span className="scale" aria-hidden="true">
-            {[1, 2, 3, 4, 5].map(i => <i key={i} className={value >= i ? "filled" : ""}></i>)}
+            {[1, 2, 3, 4, 5].map(i => <i key={i} className={rating >= i ? "filled" : ""}></i>)}
           </span>
-          {prefs.explain ? <span className="contribution">
-            {weight > 0 ? `${value} × ${weight} = +${value * weight}` : `−${value}`}
-          </span> : null}
         </div>)}
       </div>
       <button id="ranking" aria-expanded={prefs.explain} onClick={() => view.toggleReason()}>
         {tr("Why this ranking")} {icon(ChevronDown)}
       </button>
       {prefs.explain ? <div className="reasons">
-        {values.map(([name, value, , reason], index) => <div key={name} className="reason">
-          <strong>{name} <b>{value}</b></strong>
-          <p>{reason}{index === 1 && raised ? " " + raised : null}</p>
+        {factors.map(({ name, rating, points, reason, rule }) => <div key={name} className="reason">
+          <strong>{name} <b>{rating}/5</b></strong>
+          <p>{reason}</p>
+          <span className="contribution" title={rule}>
+            {tr("%1 pts").replace("%1", points > 0 ? "+" + points : "−" + Math.abs(points))}
+          </span>
         </div>)}
         {showOverride ? <p>{tr("Tasks marked Now have urgency 5 and rank first regardless of points.")}</p> : null}
         {tied.length > equal.length ? <p>{tr("Earlier deadlines come first at the same score.")}</p> : null}

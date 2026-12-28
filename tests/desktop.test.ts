@@ -118,7 +118,11 @@ test("the selected rank and score track deadline changes and ties", async t => {
   await expect(selected.locator(".rank")).toHaveText("#2")
   await expect(selected.locator(".points")).toHaveText("19 pts")
   await expect(ranking.locator(".priority")).toContainText("Rank 2 of 2")
+  await expect(ranking.locator(".contribution")).toHaveCount(0)
   await page.keyboard.press("r")
+  await expect(ranking.locator(".score")).toHaveText(["Impact3", "Urgency2", "Effort2"])
+  await expect(ranking.locator(".reason strong")).toHaveText(["Impact 3/5", "Urgency 2/5", "Effort 2/5"])
+  await expect(ranking.locator(".contribution")).toHaveText(["+15 pts", "+6 pts", "−2 pts"])
   await expect(ranking.locator(".reason p")).toHaveText([
     "The exhibit would be incomplete.", "Early orders cost less.", "One call confirms the order.",
   ])
@@ -136,7 +140,7 @@ test("the selected rank and score track deadline changes and ties", async t => {
   await expect(selected.locator(".points")).toHaveText("28 pts")
   await expect(ranking.locator(".priority")).toContainText("Rank 1 of 2")
   await expect(ranking.locator(".priority")).toContainText("28 points")
-  await expect(ranking.locator(".contribution")).toHaveText(["3 × 5 = +15", "5 × 3 = +15", "−2"])
+  await expect(ranking.locator(".contribution")).toHaveText(["+15 pts", "+15 pts", "−2 pts"])
   await expect(ranking).toContainText("The courier is leaving now.")
   await expect(ranking).toContainText("Tasks marked Now have urgency 5")
   await expect(ranking).not.toContainText("deadline raises")

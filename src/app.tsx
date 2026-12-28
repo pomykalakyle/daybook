@@ -1,25 +1,22 @@
-import { render } from "lit-html"
-import { apply, group, locate, start, tabs, type Board, type Session, type Snapshot, type Tab } from "./board"
+import { createRoot } from "react-dom/client"
+import { flushSync } from "react-dom"
+import type { PointerEvent as ReactPointerEvent } from "react"
+import { apply, group, locate, tabs, type Board, type Session, type Snapshot, type Tab } from "./board"
 import { schemes } from "./schemes"
-import { screen } from "./screen"
+import { Screen } from "./screen"
 import css from "./style.css"
 
-declare const qt: { webChannelTransport: unknown }
-declare const QWebChannel: new (transport: unknown, ready: (channel: { objects: { board: Board } }) => void) => unknown
-
-interface Live {
+export interface Live {
   board: Board
   session: Session
   data: Snapshot
   view?: View
 }
 
-declare global {
-  interface Window { daybook?: Promise<Live> }
-}
-
-class View {
+export class View {
   readonly root = document.createElement("main")
+  private renderError?: unknown
+  readonly react = createRoot(this.root, { onUncaughtError: error => { this.renderError = error } })
   readonly events = new AbortController()
   readonly state: Session
   groups: ReturnType<typeof group>
@@ -62,7 +59,9 @@ class View {
     for (const [key, color] of Object.entries(colors)) this.root.style.setProperty("--" + key, color)
     this.root.style.setProperty("--radius", Math.min(12, this.data.radius || 9) + "px")
     this.layout()
-    render(screen(this), this.root)
+    // Scroll restoration and keyboard selection read the new DOM immediately.
+    flushSync(() => this.react.render(<Screen view={this} />))
+    if (this.renderError) throw this.renderError
   }
 
   save() {
@@ -128,7 +127,7 @@ class View {
     this.root.style.setProperty("--vertical", 100 * this.prefs.vertical + "%")
   }
 
-  drag(event: PointerEvent) {
+  drag(event: ReactPointerEvent<HTMLElement>) {
     if (event.button !== 0) return
     const divider = event.currentTarget as HTMLElement
     divider.setPointerCapture(event.pointerId)
@@ -180,22 +179,7 @@ class View {
   }
 }
 
-// Keep one channel for the lifetime of the window. Pending actions and data
-// updates target the current session even when they span a UI replacement.
-async function connect(): Promise<Live> {
-  const board = await new Promise<Board>(resolve => {
-    new QWebChannel(qt.webChannelTransport, channel => resolve(channel.objects.board))
-  })
-  const data = await board.snapshot()
-  const live: Live = { board, session: start(data.preferences), data }
-  board.changed.connect(async () => {
-    live.data = await board.snapshot()
-    live.view?.update()
-  })
-  return live
-}
-
-function mount(live: Live) {
+export function mount(live: Live) {
   const previous = live.view
   const focus = document.activeElement?.id
   previous?.remember()
@@ -204,15 +188,18 @@ function mount(live: Live) {
   style.textContent = css
   // Prepare everything off the page. A broken build leaves the working UI,
   // its focus, and all of its event handlers in place.
-  next.draw()
+  try {
+    next.draw()
+  } catch (error) {
+    next.react.unmount()
+    throw error
+  }
   document.body.replaceChildren(style, next.root)
   previous?.events.abort()
+  previous?.react.unmount()
   live.view = next
   next.restore()
   if (live.session.help) next.root.querySelector("dialog")!.showModal()
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true })
   document.addEventListener("keydown", next.key, { signal: next.events.signal })
 }
-
-export type { View }
-void (window.daybook ??= connect()).then(mount)

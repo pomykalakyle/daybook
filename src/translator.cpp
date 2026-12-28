@@ -4,7 +4,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
@@ -154,10 +153,6 @@ void Translator::reload() {
         m_language = language;
         m_strings = strings;
     }
-    // Dates, numbers, and Qt's own day and month names follow the language
-    // too, and right-to-left languages mirror the window.
-    const QLocale locale = formatLocale(language);
-    QLocale::setDefault(locale);
-    QGuiApplication::setLayoutDirection(locale.textDirection());
+    QLocale::setDefault(formatLocale(language));
     emit changed();
 }

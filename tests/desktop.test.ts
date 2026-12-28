@@ -1,34 +1,22 @@
-import { chromium, expect } from "@playwright/test"
+import { _electron as electron, expect } from "@playwright/test"
 import { test } from "node:test"
-import { execFileSync, spawn } from "node:child_process"
-import { once } from "node:events"
+import { execFileSync } from "node:child_process"
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
-import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { createInterface } from "node:readline"
-
-async function localPort() {
-  const socket = createServer().listen(0, "127.0.0.1")
-  await once(socket, "listening")
-  const address = socket.address()
-  socket.close()
-  if (!address || typeof address === "string") throw Error("No local debugging port")
-  return address.port
-}
 
 async function desktop() {
   const root = mkdtempSync(join(tmpdir(), "daybook-ui-"))
-  const env = { ...process.env, XDG_CONFIG_HOME: root, DAYBOOK_DIR: join(root, "tasks"),
-    XDG_DATA_HOME: root, XDG_CACHE_HOME: root, HOME: root, WAYLAND_DISPLAY: "", DISPLAY: "",
-    QT_QPA_PLATFORM: "offscreen", QT_QUICK_BACKEND: "software",
-    QTWEBENGINE_CHROMIUM_FLAGS: "--disable-gpu --disable-dev-shm-usage" }
+  const env = { ...process.env, HOME: root, DAYBOOK_DIR: join(root, "tasks"), DAYBOOK_TEST: "1",
+    XDG_CONFIG_HOME: join(root, "config"), XDG_CACHE_HOME: join(root, "cache"), XDG_DATA_HOME: root }
   const binary = join(root, "bin/daybook")
-  const path = join(root, "lib/daybook/daybook.js")
+  const dir = join(root, "lib/daybook")
+  const path = join(dir, "ui.js")
   mkdirSync(join(root, "bin"))
-  mkdirSync(join(root, "lib/daybook"), { recursive: true })
+  mkdirSync(dir, { recursive: true })
   copyFileSync("build/bin/daybook", binary)
-  copyFileSync("build/lib/daybook/daybook.js", path)
+  for (const file of ["ui.js", "boot.js", "index.html", "main.cjs", "preload.cjs"])
+    copyFileSync(join("build/lib/daybook", file), join(dir, file))
   const bundle = readFileSync(path, "utf8")
   function publish(contents: string) {
     writeFileSync(path + ".new", contents)
@@ -37,27 +25,24 @@ async function desktop() {
   function apply(...edits: object[]) {
     execFileSync(binary, ["apply"], { input: JSON.stringify(edits), env })
   }
-  const url = "127.0.0.1:" + await localPort()
-  const child = spawn(binary, ["open"], { env: { ...env, QTWEBENGINE_REMOTE_DEBUGGING: url } })
+  const app = await electron.launch({
+    args: [join(dir, "main.cjs"), "--disable-gpu", "--ozone-platform=x11"],
+    env, chromiumSandbox: !process.env.DAYBOOK_TEST_CONTAINER,
+  })
   async function close() {
-    if (child.exitCode === null && child.signalCode === null) {
-      child.kill()
-      await once(child, "exit")
+    try {
+      await app.close()
+    } finally {
+      rmSync(root, { recursive: true, force: true })
     }
-    rmSync(root, { recursive: true, force: true })
   }
   try {
-    const lines = createInterface({ input: child.stderr })
-    for await (const line of lines) {
-      if (line.includes("DevTools listening on")) break
-      console.error(line)
-    }
-    const browser = await chromium.connectOverCDP("http://" + url, { noDefaults: true, timeout: 5000 })
-    const context = browser.contexts()[0]
-    const page = context.pages()[0] ?? await context.waitForEvent("page")
-    page.setDefaultTimeout(4000)
+    const page = await app.firstWindow({ timeout: 5000 })
+    page.setDefaultTimeout(5000)
     await page.waitForSelector("#list")
-    return { page, publish, bundle, apply, close: async () => { await browser.close(); await close() } }
+    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => w.isVisible()))).toEqual([false])
+    expect(await page.evaluate(() => [typeof window.require, typeof window.process])).toEqual(["undefined", "undefined"])
+    return { page, publish, bundle, apply, close }
   } catch (error) {
     await close()
     throw error

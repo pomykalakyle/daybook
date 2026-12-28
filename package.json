@@ -3,17 +3,22 @@
   "private": true,
   "scripts": {
     "check": "tsc --noEmit",
-    "bundle": "esbuild src/app.ts --bundle --format=iife --loader:.css=text --loader:.svg=text --target=es2023"
+    "bundle": "node bin/bundle.ts",
+    "runtime": "install-electron"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.8.2",
     "esbuild": "0.28.2",
     "typescript": "7.1.2"
   },
+  "type": "module",
   "dependencies": {
-    "lit-html": "3.3.3",
-    "lucide": "1.96.0"
-  },
-  "type": "module"
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
 }

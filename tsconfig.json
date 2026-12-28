@@ -2,6 +2,7 @@
   "compilerOptions": {
     "target": "ES2023",
     "module": "preserve",
+    "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,
     "noUnusedLocals": true,
@@ -10,5 +11,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"]
+  "include": ["bin/*.ts", "src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts"]
 }

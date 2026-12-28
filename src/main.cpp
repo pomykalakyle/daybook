@@ -1,36 +1,76 @@
-#include <QApplication>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
-#include <QIcon>
 #include <QJsonDocument>
-#include <QKeyEvent>
 #include <QSettings>
-#include <QWebChannel>
-#include <QWebEngineSettings>
-#include <QWebEngineView>
+#include <QSocketNotifier>
+#include <cerrno>
+#include <cstdio>
+#include <unistd.h>
 
 #include "backend.h"
 #include "cli.h"
 #include "theme.h"
 #include "translator.h"
 
-// The web UI has access to task actions and view preferences only. No file
-// paths, network endpoints or script evaluation are exposed to the page.
-class Board : public QObject {
-    Q_OBJECT
+// A private pipe to the Electron main process keeps the CLI and desktop
+// on the same locking, ranking, history and undo implementation.
+static void send(const QJsonObject &message) {
+    const auto line = QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n';
+    std::fwrite(line.constData(), 1, line.size(), stdout);
+    std::fflush(stdout);
+}
+
+class Store : public QObject {
 public:
-    Board() {
-        connect(&backend, &Backend::changed, this, &Board::changed);
-        connect(&translator, &Translator::changed, this, &Board::changed);
-        connect(&theme, &Theme::changed, this, &Board::changed);
-        connect(qApp, &QApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
-            if (state == Qt::ApplicationActive)
-                backend.refresh();
-        });
+    Store() {
+        connect(&backend, &Backend::changed, this, &Store::changed);
+        connect(&translator, &Translator::changed, this, &Store::changed);
+        connect(&theme, &Theme::changed, this, &Store::changed);
         qApp->installTranslator(&translator);
+        connect(&input, &QSocketNotifier::activated, this, &Store::readRequests);
     }
 
-    Q_INVOKABLE QVariantMap snapshot() const {
+private:
+    void changed() { send({{"changed", true}}); }
+
+    void readRequests() {
+        char buffer[4096];
+        const auto count = ::read(STDIN_FILENO, buffer, sizeof(buffer));
+        if (count < 0 && errno == EINTR)
+            return;
+        if (count <= 0) {
+            QCoreApplication::quit();
+            return;
+        }
+        pending.append(buffer, count);
+        while (true) {
+            const auto newline = pending.indexOf('\n');
+            if (newline < 0)
+                break;
+            const auto request = QJsonDocument::fromJson(pending.left(newline)).object();
+            pending.remove(0, newline + 1);
+            send({{"result", handle(request)}});
+        }
+    }
+
+    QJsonValue handle(const QJsonObject &request) {
+        const auto method = request["method"].toString();
+        if (method == "snapshot")
+            return QJsonObject::fromVariantMap(snapshot());
+        if (method == "act")
+            return act(request["id"].toString(), request["revision"].toInt(), request["action"].toString());
+        if (method == "refresh")
+            backend.refresh();
+        if (method == "save") {
+            QSettings settings;
+            for (const auto key : {"schemeName", "explain", "ratio", "vertical"})
+                settings.setValue(key, request[key].toVariant());
+        }
+        return true;
+    }
+
+    QVariantMap snapshot() const {
         QVariantMap preferences, labels;
         const QSettings settings;
         for (const auto key : {"schemeName", "explain", "ratio", "vertical"}) {
@@ -47,122 +87,41 @@ public:
                 {"labels", labels}, {"language", translator.language()}, {"radius", theme.radius()}};
     }
 
-    Q_INVOKABLE void save(const QString &schemeName, bool explain, double ratio, double vertical) {
-        QSettings settings;
-        settings.setValue("schemeName", schemeName);
-        settings.setValue("explain", explain);
-        settings.setValue("ratio", ratio);
-        settings.setValue("vertical", vertical);
-    }
-
-    Q_INVOKABLE bool act(const QString &id, int revision, const QString &action) {
+    bool act(const QString &id, int revision, const QString &action) {
         const auto rows = backend.tasks();
         for (const auto &entry : rows) {
             const auto row = entry.toMap();
             if (row["id"] == id && row["revision"].toInt() == revision)
                 return backend.act(id, action);
         }
-        emit changed();
+        changed();
         return false;
     }
 
-    Q_INVOKABLE void quit() { QCoreApplication::quit(); }
-
-signals:
-    void changed();
-
-private:
+    QSocketNotifier input{STDIN_FILENO, QSocketNotifier::Read};
+    QByteArray pending;
     Translator translator;
     Backend backend;
     Theme theme;
 };
 
-// The same offscreen launcher used for other Omarchy apps can exercise
-// the real keyboard bindings and capture the rendered desktop window.
-static void capture(QWebEngineView &view, const QString &path) {
-    const auto size = qEnvironmentVariable("OMARCHY_LOOK_SIZE").split('x');
-    if (size.size() == 2)
-        view.resize(size[0].toInt(), size[1].toInt());
-    const auto keys = qEnvironmentVariable("OMARCHY_LOOK_KEYS").split(' ', Qt::SkipEmptyParts);
-    for (int i = 0; i < keys.size(); ++i) {
-        QTimer::singleShot(800 + i * 300, &view, [key = keys[i], &view] {
-            const QKeySequence sequence(key);
-            if (sequence.isEmpty() || !view.focusProxy())
-                return;
-            for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
-                const auto combo = sequence[0];
-                QKeyEvent event(type, combo.key(), combo.keyboardModifiers(), QKeySequence(combo.key()).toString());
-                QApplication::sendEvent(view.focusProxy(), &event);
-            }
-        });
-    }
-    const int delay = qEnvironmentVariableIsSet("OMARCHY_LOOK_DELAY_MS")
-                          ? qEnvironmentVariableIntValue("OMARCHY_LOOK_DELAY_MS") : 1500;
-    QTimer::singleShot(800 + 300 * keys.size() + delay, &view, [&view, path] {
-        QCoreApplication::exit(view.grab().save(path) ? 0 : 1);
-    });
-}
-
 int main(int argc, char *argv[]) {
-    if (argc > 1 && QByteArray(argv[1]) != "open") {
-        QCoreApplication cli(argc, argv);
-        cli.setApplicationName("daybook");
-        return runCli(cli.arguments().mid(1));
-    }
-
-    QApplication app(argc, argv);
+    QCoreApplication app(argc, argv);
     app.setApplicationName("daybook");
     app.setOrganizationName("Daybook");
-    app.setDesktopFileName("daybook");
-    app.setWindowIcon(QIcon::fromTheme("daybook", QIcon(":/daybook.svg")));
+    const auto args = app.arguments().mid(1);
+    if (args == QStringList{"--store"}) {
+        Store store;
+        return app.exec();
+    }
+    if (!args.isEmpty() && args.first() != "open")
+        return runCli(args);
 
-    Board board;
-    QWebChannel channel;
-    channel.registerObject("board", &board);
-    QWebEngineView view;
-    view.setWindowTitle("Daybook");
-    view.setMinimumSize(480, 470);
-    view.resize(1280, 800);
-    view.setContextMenuPolicy(Qt::NoContextMenu);
-    auto *page = view.page();
-    page->setBackgroundColor(QColor("#101221"));
-    page->setWebChannel(&channel);
-    page->settings()->setAttribute(QWebEngineSettings::LocalContentCanAccessFileUrls, false);
-    page->settings()->setAttribute(QWebEngineSettings::LocalContentCanAccessRemoteUrls, false);
-    page->settings()->setAttribute(QWebEngineSettings::JavascriptCanOpenWindows, false);
-    page->settings()->setAttribute(QWebEngineSettings::NavigateOnDropEnabled, false);
-
-    // A complete TypeScript and CSS bundle is published by atomic rename.
-    // Watch its directory so replacing the file never breaks a later update.
     const auto dir = QDir::cleanPath(app.applicationDirPath() + "/../lib/daybook");
-    QFileSystemWatcher releases;
-    QByteArray current;
-    const auto update = [&] {
-        QFile file(dir + "/daybook.js");
-        if (!file.open(QIODevice::ReadOnly)) {
-            qWarning("Cannot read the Daybook interface.");
-            return;
-        }
-        const auto next = file.readAll();
-        if (!next.isEmpty() && next != current) {
-            page->runJavaScript(QString::fromUtf8(next));
-            current = next;
-        }
-    };
-    QObject::connect(page, &QWebEnginePage::loadFinished, &view, [&](bool ok) {
-        if (!ok)
-            return;
-        current.clear();
-        if (releases.directories().isEmpty())
-            releases.addPath(dir);
-        update();
-    });
-    QObject::connect(&releases, &QFileSystemWatcher::directoryChanged, &view, update);
-    view.load(QUrl("qrc:/index.html"));
-    if (const QString shot = qEnvironmentVariable("OMARCHY_LOOK_SCREENSHOT"); !shot.isEmpty())
-        capture(view, shot);
-    view.show();
-    return app.exec();
+    const auto runtime = QFile::encodeName(dir + "/runtime/electron");
+    const auto main = QFile::encodeName(dir + "/main.cjs");
+    qunsetenv("ELECTRON_RUN_AS_NODE");
+    ::execl(runtime.constData(), "daybook", "--class=daybook", "--name=daybook", main.constData(), nullptr);
+    std::perror("Cannot start Daybook");
+    return 1;
 }
-
-#include "main.moc"

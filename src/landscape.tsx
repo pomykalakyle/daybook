@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 376" preserveAspectRatio="xMidYMax slice" width="300" height="376" fill="none">
+export const Landscape = () => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 376" preserveAspectRatio="xMidYMax slice" width="300" height="376" fill="none">
   <defs>
     <linearGradient id="sky" x2="0" y2="1">
-      <stop stop-color="var(--sky)" stop-opacity="0"/>
-      <stop offset=".36" stop-color="var(--sky)" stop-opacity=".88"/>
-      <stop offset=".59" stop-color="var(--rose)" stop-opacity=".86"/>
-      <stop offset=".77" stop-color="var(--accent)"/>
+      <stop stopColor="var(--sky)" stopOpacity="0"/>
+      <stop offset=".36" stopColor="var(--sky)" stopOpacity=".88"/>
+      <stop offset=".59" stopColor="var(--rose)" stopOpacity=".86"/>
+      <stop offset=".77" stopColor="var(--accent)"/>
     </linearGradient>
     <radialGradient id="glow">
-      <stop stop-color="var(--accent)" stop-opacity=".65"/>
-      <stop offset="1" stop-color="var(--accent)" stop-opacity="0"/>
+      <stop stopColor="var(--accent)" stopOpacity=".65"/>
+      <stop offset="1" stopColor="var(--accent)" stopOpacity="0"/>
     </radialGradient>
     <linearGradient id="lake" x2="0" y2="1">
-      <stop stop-color="var(--rose)"/>
-      <stop offset=".62" stop-color="var(--sky)"/>
-      <stop offset="1" stop-color="var(--base)"/>
+      <stop stopColor="var(--rose)"/>
+      <stop offset=".62" stopColor="var(--sky)"/>
+      <stop offset="1" stopColor="var(--base)"/>
     </linearGradient>
     <path id="pine" fill="currentColor" d="M0 0l-2 11 1-1-5 12 3-1-5 11 4-2-7 14 6-3-9 15 10-3-12 16 13-3-1 10h7l-1-10 14 3L5 53l9 3-9-14 6 2-7-14 4 2-5-11 3 1-5-13 1 2Z"/>
     <g id="grove">

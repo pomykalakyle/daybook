@@ -4,8 +4,8 @@ Design for choosing one obligation and acting on it. Follow the Work Board patte
 
 Keep the selected task, next action and controls together. Preserve selection, split and scroll on refresh. Keep copy short and use tooltips for secondary context. Keep Daybook visually distinct from Video Manager. Use the active color scheme for all interface surfaces and states. Switching schemes must preserve the workspace.
 
-Write the web interface and interaction logic in strict TypeScript. Keep code and data updates live in the same window. Preserve the active list, task, focus, scroll positions, divider, theme and undo history across releases. A failed update must leave the working view usable.
+Use Electron and React with strict TypeScript for the desktop app. Keep the headless task store and CLI independent of the window. Keep code and data updates live in the same window. Preserve the active list, task, focus, scroll positions, divider, theme and undo history across releases. A failed update must leave the working view usable.
 
-Check the rendered app with a busy list and long titles. Drag both ways through layout changes and inspect the list and details together, including expanded history, short lists and empty states. Use offscreen Qt and synthetic data. Run bin/test before committing. For local updates, install the tested build with cmake --install build --prefix "$HOME/.local". Leave the open app running.
+Check the rendered app with a busy list and long titles. Drag both ways through layout changes and inspect the list and details together, including expanded history, short lists and empty states. Use hidden Electron windows and synthetic data. Run bin/test before committing. For local updates, install the tested build with cmake --install build --prefix "$HOME/.local". Leave the open app running.
 
 This repository is public. Never check in real tasks, source excerpts, IDs, private instructions, paths, schedules, logs, credentials or screenshots of user data. Use an isolated DAYBOOK_DIR for tests. Keep personal ranking preferences and integration configuration outside this checkout.

@@ -42,7 +42,9 @@ export interface Board {
   act(id: string, revision: number, action: Action): Promise<boolean>
   save(scheme: string, explain: boolean, ratio: number, vertical: number): void
   quit(): void
-  changed: { connect(callback: () => void): void }
+  onChange(callback: () => void): void
+  onRelease(callback: () => void): void
+  ready(): void
 }
 
 interface Place {

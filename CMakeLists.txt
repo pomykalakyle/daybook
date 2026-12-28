@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 6.10 REQUIRED COMPONENTS Core Gui Network WebEngineWidgets WebChannel DBus Test)
+find_package(Qt6 6.10 REQUIRED COMPONENTS Core Gui Network Test)
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
@@ -18,21 +18,30 @@ list(REMOVE_ITEM daybook_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
 add_library(daybook_core STATIC ${daybook_sources})
 target_include_directories(daybook_core PUBLIC src)
 target_link_libraries(daybook_core PUBLIC
-  Qt6::Core Qt6::Gui Qt6::Network Qt6::DBus)
+  Qt6::Core Qt6::Gui Qt6::Network)
 target_compile_options(daybook_core PUBLIC -Wall -Wextra)
 
 add_executable(daybook src/main.cpp src/resources.qrc)
 set_target_properties(daybook PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-target_link_libraries(daybook PRIVATE daybook_core Qt6::WebEngineWidgets Qt6::WebChannel)
+target_link_libraries(daybook PRIVATE daybook_core)
 
 # Both the build tree and installed app keep executable code separate from
 # the user's XDG task directory. Publish only after type checking and bundling.
 set(web_dir "${CMAKE_BINARY_DIR}/lib/daybook")
-add_custom_target(daybook_web
+set(runtime "${CMAKE_SOURCE_DIR}/node_modules/electron/dist")
+file(GLOB web_sources CONFIGURE_DEPENDS src/*.ts src/*.tsx src/*.css tests/*.ts)
+set(web_files "${web_dir}/ui.js" "${web_dir}/main.cjs" "${web_dir}/preload.cjs"
+              "${web_dir}/boot.js" "${web_dir}/index.html")
+add_custom_command(OUTPUT ${web_files}
   COMMAND npm run check
-  COMMAND npm run bundle -- "--outfile=${web_dir}/daybook.new"
-  COMMAND ${CMAKE_COMMAND} -E rename "${web_dir}/daybook.new" "${web_dir}/daybook.js"
-  BYPRODUCTS "${web_dir}/daybook.js"
+  COMMAND npm run bundle -- "${web_dir}"
+  DEPENDS ${web_sources} src/index.html bin/bundle.ts tsconfig.json package.json package-lock.json
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  VERBATIM)
+add_custom_target(daybook_web
+  COMMAND npm run runtime
+  COMMAND ${CMAKE_COMMAND} -E create_symlink "${runtime}" "${web_dir}/runtime"
+  DEPENDS ${web_files}
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
   VERBATIM)
 add_dependencies(daybook daybook_web)
@@ -47,10 +56,13 @@ set_tests_properties(daybook_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscr
 # before it is packaged; a package installs the same files under /usr.
 include(GNUInstallDirs)
 install(TARGETS daybook RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES "${web_dir}/daybook.js" DESTINATION lib/daybook RENAME daybook.new)
+install(DIRECTORY "${runtime}/" DESTINATION lib/daybook/runtime USE_SOURCE_PERMISSIONS)
+install(FILES "${web_dir}/main.cjs" "${web_dir}/preload.cjs" "${web_dir}/index.html" "${web_dir}/boot.js"
+        DESTINATION lib/daybook)
+install(FILES "${web_dir}/ui.js" DESTINATION lib/daybook RENAME ui.new)
 install(CODE [[
     set(dir "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/lib/daybook")
-    file(RENAME "${dir}/daybook.new" "${dir}/daybook.js")
+    file(RENAME "${dir}/ui.new" "${dir}/ui.js")
 ]])
 install(FILES share/daybook.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES share/daybook.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)

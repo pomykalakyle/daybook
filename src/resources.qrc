@@ -1,7 +1,5 @@
 <RCC>
     <qresource prefix="/">
-        <file>index.html</file>
-        <file alias="daybook.svg">../share/daybook.svg</file>
         <file alias="i18n/en.json">i18n/en.json</file>
     </qresource>
 </RCC>

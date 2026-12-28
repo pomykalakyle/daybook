@@ -7,4 +7,5 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 QT_QPA_PLATFORM=offscreen ctest --test-dir "$root/build" --output-on-failure --no-tests=error "$@"
 
 cd "$root"
-node --test --test-timeout=20000 tests/desktop.test.ts
+env -u ELECTRON_RUN_AS_NODE -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE XDG_SESSION_TYPE=x11 PULSE_SERVER=/dev/null \
+  xvfb-run -a -s '-screen 0 1920x1200x24' node --test --test-timeout=20000 tests/desktop.test.ts

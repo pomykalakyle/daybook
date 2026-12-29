@@ -77,11 +77,14 @@ test("start a discussion for just the selected task and reopen it without anothe
   mkdirSync(join(t3, "bin"), { recursive: true })
   mkdirSync(join(t3, "userdata"))
   writeFileSync(join(t3, "userdata/environment-id"), "demo-env\n")
+  const output = join(t3, "thread-id")
+  const id = "mcp:12345678-1234-4567-89ab-123456789abc"
+  writeFileSync(output, id + "\n")
   writeFileSync(join(t3, "bin/t3"), `#!/bin/sh
 set -eu
 test "$*" = "thread start --local $T3CODE_HOME/scratch -"
 cat >> "$T3CODE_HOME/prompts"
-echo demo-id
+cat "$T3CODE_HOME/thread-id"
 `, { mode: 0o700 })
   await button.focus()
   await page.keyboard.press("Space")
@@ -99,11 +102,19 @@ echo demo-id
   await expect(button).toHaveText("Open T3 thread")
   await button.click()
   await expect(page.getByRole("alert")).toHaveCount(0)
-  expect(await links()).toBe("t3code://threads/demo-env/demo-id\n".repeat(2))
+  const opened = `t3code://threads/demo-env/${id}\n`.repeat(2)
+  expect(await links()).toBe(opened)
   expect(prompt()).toBe(first)
+  await page.click("#task0")
+  writeFileSync(output, "mcp:bad/extra\n")
+  await button.click()
+  await expect(page.getByRole("alert")).toContainText("Could not confirm")
+  expect(await links()).toBe(opened)
   await page.click("#nav1")
+  writeFileSync(output, "demo-id\n")
   await button.click()
   await expect(button).toHaveText("Open T3 thread")
+  expect(await links()).toBe(opened + "t3code://threads/demo-env/demo-id\n")
   expect(prompt().slice(first.length)).toContain("shipping")
   expect(await page.evaluate(() => window.board.thread("art", 99))).toBe("changed")
   await page.click("#primary")

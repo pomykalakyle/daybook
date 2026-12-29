@@ -22,8 +22,7 @@ function prompt(task: Task) {
 
 async function start(task: Task) {
   const environment = (await readFile(join(home, "userdata/environment-id"), "utf8")).trim()
-  const valid = /^[a-zA-Z0-9_-]+$/
-  if (!valid.test(environment)) throw new Error("Invalid T3 environment")
+  if (!/^[a-zA-Z0-9_-]+$/.test(environment)) throw new Error("Invalid T3 environment")
   // The desktop CLI reads the title and context from stdin, keeping both out of argv.
   const id = await new Promise<string>((resolve, reject) => {
     const child = execFile(join(home, "bin/t3"), ["thread", "start", "--local", join(home, "scratch"), "-"],
@@ -31,7 +30,8 @@ async function start(task: Task) {
     child.stdin!.on("error", reject)
     child.stdin!.end(prompt(task))
   })
-  if (!valid.test(id)) throw new Error("Invalid T3 thread")
+  // T3 can prefix a thread ID with a namespace such as "mcp:".
+  if (!/^[a-zA-Z0-9_-]+(?::[a-zA-Z0-9_-]+)*$/.test(id)) throw new Error("Invalid T3 thread")
   return `t3code://threads/${environment}/${id}`
 }
 

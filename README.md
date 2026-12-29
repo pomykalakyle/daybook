@@ -54,6 +54,7 @@ Like the task list, the journal is maintained outside the window. Keep a private
 - Set `goal` to the exact name of the related long-term goal. Each member of `people` has an `id`, `name`, optional `context` and a `dates` array, oldest first. Array position determines date number.
 - Give each outing its own `id`. Use distinct, stable lowercase IDs with letters, digits and hyphens across people and outings. Use `YYYY-MM-DD` or just `YYYY` for `day`. Omit unknown values. Set `uncertainPerson` to true if an association is tentative.
 - Use `activity`, `summary`, `impression`, `outcome`, `followUp` and `nextTime` for text. Keep the impression and outcome short for comparison. Put debrief paragraphs in `notes` and related task IDs in `tasks`. Both are arrays of strings.
+- The full debrief opens when you select a date. To group paragraphs, give a heading its own entry in `notes`, such as `"## The walk home"`. Other entries display as plain text.
 
 Write updates by replacing the file atomically with a user-only file. An invalid edit leaves the last readable journal on screen with a warning.
 

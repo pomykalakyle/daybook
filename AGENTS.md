@@ -12,6 +12,8 @@ Keep the window launcher and preload bridge small. Put data readers and integrat
 
 Use a notebook icon for Dating. Keep date records separate from task exports and link the same actions from the journal, goal and board. Closing an action must leave the date and its debrief intact.
 
+Open the debrief with the selected date. Keep specific moments easy to find under short headings. Separate how the date felt at the time from later outcomes and distinguish shared memories from details of a single outing.
+
 Check the rendered app with a busy list and long titles. Drag both ways through layout changes and inspect the list and details together, including expanded history, short lists and empty states. Use hidden Electron windows and synthetic data. Run bin/test before committing. For local updates, install the tested build with cmake --install build --prefix "$HOME/.local". Leave the open app running.
 
 This repository is public. Never check in real tasks, source excerpts, IDs, private instructions, paths, schedules, logs, credentials or screenshots of user data. Use an isolated DAYBOOK_DIR for tests. Keep personal ranking preferences and integration configuration outside this checkout.

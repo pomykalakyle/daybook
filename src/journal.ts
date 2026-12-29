@@ -28,7 +28,7 @@ export interface Journal {
 export interface JournalState {
   mode: "dates" | "women" | "compare"
   search: string
-  expanded?: string
+  collapsed?: Set<string>
 }
 
 export function timeline(journal?: Journal) {

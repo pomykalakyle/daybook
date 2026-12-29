@@ -99,7 +99,7 @@ export function DatingDetail({ view, status }: { view: View; status: (task: Task
   const profile = state.mode === "women"
   const ids = new Set((profile ? dates : [visit]).flatMap(v => v.tasks ?? []))
   const related = view.data.tasks.filter(task => ids.has(task.id))
-  const expanded = state.expanded === visit.id
+  const expanded = !state.collapsed?.has(visit.id)
   return <article className="journal-detail">
     <div className="action">
       {profile ? <><h1>{person.name}</h1>{person.context && <p className="person-context">{person.context}</p>}
@@ -128,12 +128,20 @@ export function DatingDetail({ view, status }: { view: View; status: (task: Task
           color={task.goal ? view.groups.colors.get(task.goal) : undefined} />)}
       </section>}
     </div>
-    {!profile && !!visit.notes?.length && <section className="debrief">
-      <button className="journal-link" id="notes" aria-expanded={expanded} onClick={() => {
-        state.expanded = expanded ? undefined : visit.id
+    {!profile && !!visit.notes?.length && <section className="debrief" aria-labelledby="debrief-title">
+      <h3><button id="notes" aria-expanded={expanded} aria-controls="debrief-body" onClick={() => {
+        const collapsed = state.collapsed ??= new Set()
+        if (expanded) collapsed.add(visit.id)
+        else collapsed.delete(visit.id)
         view.draw()
-      }}><BookOpen />{expanded ? tr("Hide debrief") : tr("Full debrief")}{expanded ? <ChevronDown /> : <ChevronRight />}</button>
-      {expanded && visit.notes.map((note, i) => <p key={i}>{note}</p>)}
+      }}>
+        <BookOpen /><span id="debrief-title">{tr("Debrief")}</span>
+        <span>{expanded ? tr("Hide") : tr("Show")}</span>{expanded ? <ChevronDown /> : <ChevronRight />}
+      </button></h3>
+      <div id="debrief-body" hidden={!expanded}>
+        {visit.notes.map((note, i) => note.startsWith("## ") && !note.includes("\n")
+          ? <h4 key={i}>{note.slice(3)}</h4> : <p key={i}>{note}</p>)}
+      </div>
     </section>}
   </article>
 }

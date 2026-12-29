@@ -431,7 +431,7 @@ test("dates, people and comparisons follow the same tasks without putting notes 
     id: "al", name: "Alex", context: "Met at the gallery", dates: [
       { id: "fair", day: "2024", activity: "Book fair", outcome: "Met again" },
       { id: "music", day: "2025-03-20", activity: "Jazz show", impression: "Easy conversation",
-        notes: ["We traded playlists."], tasks: ["plan"] },
+        notes: ["## Before the show", "We traded playlists.", "## After the encore", "We walked home."], tasks: ["plan"] },
     ],
   }, { id: "jo", name: "Jo", dates: [{ id: "film", activity: "Cinema" }] }]
   function save(raw = JSON.stringify({ goal, people })) {
@@ -456,8 +456,15 @@ test("dates, people and comparisons follow the same tasks without putting notes 
   await page.click("#visit-music")
   await page.click("#show-compare")
   await expect(page.locator("#journal-music")).toContainText("Easy conversation")
+  await expect(page.locator("#debrief-body h4")).toHaveText(["Before the show", "After the encore"])
+  await expect(page.getByText("We traded playlists.")).toBeVisible()
   await page.click("#notes")
-  await expect(page.locator("#detail")).toContainText("We traded playlists.")
+  await expect(page.locator("#debrief-body")).toBeHidden()
+  await page.click("#journal-fair")
+  await page.click("#journal-music")
+  await expect(page.locator("#debrief-body")).toBeHidden()
+  await page.click("#notes")
+  await expect(page.getByText("We walked home.")).toBeVisible()
   const input = page.locator("#date-search")
   await input.focus()
   await page.keyboard.type("traded")

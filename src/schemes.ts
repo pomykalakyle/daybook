@@ -2,6 +2,30 @@ function scheme(name: string, base: string, panel: string, selected: string, acc
   return { name, base, panel, selected, accent, ink, alert }
 }
 
+const markers = ["#62cdff", "#ffbb55", "#cd98ff", "#59e6a0", "#ff799f"]
+const extraMarkers = ["#f1ef73", "#839aff", "#ff9064", "#55ede3"]
+const goldenAngle = 180 * (3 - Math.sqrt(5))
+
+export function goalColors(goals: readonly { id: string }[]) {
+  const colors = new Map<string, string>()
+  const used = new Set<number>()
+  for (const { id } of goals) {
+    if (colors.size >= markers.length) {
+      const index = colors.size - markers.length
+      colors.set(id, extraMarkers[index] ?? `hsl(${index * goldenAngle % 360}deg 74% 73%)`)
+      continue
+    }
+    // Start at the goal's preferred swatch and take the next free one on a collision.
+    let hash = 0
+    for (const letter of id) hash = (Math.imul(31, hash) + letter.charCodeAt(0)) >>> 0
+    let index = hash % markers.length
+    while (used.has(index)) index = (index + 1) % markers.length
+    used.add(index)
+    colors.set(id, markers[index])
+  }
+  return colors
+}
+
 export const schemes = [
   scheme("Dusk",   "#101221", "#1c2038", "#41406a", "#ffcf77", "#f1f0ff", "#ff9d98"),
   scheme("Fjord",  "#0b1b26", "#152f40", "#194863", "#8ddcff", "#edf9ff", "#ffb583"),

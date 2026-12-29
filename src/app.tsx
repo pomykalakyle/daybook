@@ -28,6 +28,7 @@ export class View {
   get scheme() { return schemes.find(s => s.name === this.prefs.schemeName) ?? schemes[0] }
   get list() { return this.root.querySelector<HTMLElement>("#list")! }
   get detail() { return this.root.querySelector<HTMLElement>("#detail")! }
+  get goalList() { return this.root.querySelector<HTMLElement>(".goal-list")! }
 
   constructor(readonly live: Live) {
     this.state = live.session
@@ -36,11 +37,13 @@ export class View {
   }
 
   remember() {
+    this.state.goalScroll = this.goalList.scrollTop
     this.place.list = this.list.scrollTop
     this.place.detail = this.detail.scrollTop
   }
 
   restore() {
+    this.goalList.scrollTop = this.state.goalScroll ?? 0
     this.list.scrollTop = this.place.list
     this.detail.scrollTop = this.place.detail
   }
@@ -177,7 +180,7 @@ export class View {
         case "m": case "arrowleft": this.switchTo(tabs[index - 1]); break
         case "i": case "arrowright": this.switchTo(tabs[index + 1]); break
         case " ":
-          if (event.target instanceof Element && event.target.closest("#goal-link, .goal-action")) return
+          if (event.target instanceof Element && event.target.closest("#goal-link, .goal-action, .goal-shortcut")) return
           this.complete()
           break
         case "d": this.dismiss(); break

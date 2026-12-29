@@ -29,8 +29,11 @@ Use the same goal name on related tasks (one nonblank line, up to 200 characters
 Completing a task keeps its goal. Set goal to null to remove the association.
 For updates send id, current revision and changed fields only.
 Use baseUrgency from list when inspecting the original urgency rating.
-Set status to done, dismissed, waiting, later or open. Completing a
-recurring task advances its dates. Reopen with status open to undo.
+Set available to a future start date to schedule an open task. Scheduled tasks
+have status later in JSON and become open on that date. The later status
+requires available. Use waiting for an external blocker.
+Set status to done or dismissed to close a task, or open to reopen it.
+Completing a recurring task advances its dates. Reopen with status open to undo.
 )";
         return 0;
     }

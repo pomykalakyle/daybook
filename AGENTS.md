@@ -2,7 +2,7 @@
 
 Design for choosing one obligation and acting on it. Follow the Work Board pattern with status navigation, a quiet ranked list and the selected task beside it. Keep deadlines easy to find. Show scoring factors and the explanation with the selected task. A table suits dense data comparisons elsewhere. Here it distracted from the task itself.
 
-Group concrete tasks under their long-term goal across all statuses. Only tasks have a rank, status and checkbox. Keep the goal visible after the last task is done so the next step can join it.
+Group concrete tasks under their long-term goal across all statuses. Only tasks have a rank, status and checkbox. Keep goal names visible in the sidebar, including after the last action is done. At short window heights, make room for goal names before sidebar artwork. Use the same color for a goal and its actions. Reserve Scheduled for tasks with a future start date. A reminder pause alone never defers a task.
 
 Keep the selected task, next action and controls together. Preserve selection, split and scroll on refresh. Keep copy short and use tooltips for secondary context. Keep Daybook visually distinct from Video Manager. Use the active color scheme for all interface surfaces and states. Switching schemes must preserve the workspace.
 

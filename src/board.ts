@@ -1,4 +1,4 @@
-import { schemes } from "./schemes"
+import { goalColors, schemes } from "./schemes"
 
 export const statuses = ["open", "waiting", "later", "done", "dismissed"] as const
 export const tabs = [...statuses, "goals"] as const
@@ -30,6 +30,7 @@ export interface Task {
 export interface Goal {
   id: string
   title: string
+  firstAt: string
   actions: Task[]
 }
 
@@ -75,6 +76,7 @@ export interface Session {
   prefs: Preferences
   tab: Tab
   positions: Partial<Record<Tab, Place>>
+  goalScroll?: number
   undo?: Edit
   redo?: Edit
   help: boolean
@@ -114,16 +116,24 @@ export function group(tasks: Task[]) {
   for (const group of [groups.done, groups.dismissed])
     group.sort((a, b) => b.history[0].at.localeCompare(a.history[0].at))
   // Include finished actions so completing the last step keeps the goal visible.
-  const goals = new Map<string, Goal>()
+  const byName = new Map<string, Goal>()
   for (const status of statuses) {
     for (const action of groups[status]) {
-      if (!action.goal) continue
-      const goal: Goal = goals.get(action.goal) ?? { id: action.goal, title: action.goal, actions: [] }
+      const name = action.goal
+      if (!name) continue
+      const at = action.history.at(-1)!.at
+      const goal: Goal = byName.get(name) ?? { id: name, title: name, firstAt: at, actions: [] }
+      if (at < goal.firstAt) goal.firstAt = at
       goal.actions.push(action)
-      goals.set(goal.id, goal)
+      byName.set(name, goal)
     }
   }
-  return { ...groups, goals: [...goals.values()].sort((a, b) => a.title.localeCompare(b.title)) }
+  // Older goals get first choice of color, even when newer goals rank higher.
+  const goals = [...byName.values()]
+  goals.sort((a, b) => a.firstAt.localeCompare(b.firstAt) || a.title.localeCompare(b.title))
+  const colors = goalColors(goals)
+  goals.sort((a, b) => a.title.localeCompare(b.title))
+  return { ...groups, colors, goals }
 }
 
 export function locate(session: Session, rows: (Task | Goal)[]) {

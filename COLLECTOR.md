@@ -14,6 +14,10 @@ Run `daybook help` for the fields. Write a JSON array to `daybook apply` on stdi
 
 When the user names a long-term goal, put its short name in `goal` on each concrete task that advances it. Reuse the exact name across all statuses. For example, “Open the gallery” could group “Book the venue” and “Arrange lighting”. Rank and check off each action individually. Never create a separate task for the goal itself.
 
+For a recurring obligation, name what finishes one occurrence. If a check belongs to another task, include it in that task’s next step. Avoid adding a separate tracking chore. Put blocked actions in Waiting and describe what would release them.
+
+Use Scheduled only for a known future start date. Keep actionable tasks in Open even when reminders are paused. Preserve reminder restrictions independently of the list.
+
 Keep `goal` when an action finishes, even if all known steps are done. Add the next confirmed action under the same name. Only when the user drops the goal or evidence confirms the whole outcome, clear `goal` with `null` on every associated task in one `daybook apply` batch. Include an `event` on each task naming the goal and why it ended so the connection stays in history.
 
 ## Rank and revisit

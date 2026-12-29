@@ -19,7 +19,7 @@ const sunrise = <svg viewBox="0 0 40 36" fill="none" aria-hidden="true">
 export function Screen({ view }: { view: View }) {
   const { prefs, data, task, rows, state } = view
   const tr = (text: string) => data.labels[text] ?? text
-  const names = [tr("Open"), tr("Waiting"), tr("Later"), tr("Done"), tr("Dismissed"), tr("Long-term")]
+  const names = [tr("Open"), tr("Waiting"), tr("Scheduled"), tr("Done"), tr("Dismissed"), tr("Long-term")]
   const tab = tabs.indexOf(state.tab)
   const ranked = state.tab === "open"
   const goals = state.tab === "goals"
@@ -63,6 +63,14 @@ export function Screen({ view }: { view: View }) {
           {icon(symbols[index])}<span>{names[index]}</span><small>{view.groups[key].length}</small>
         </button>)}
       </nav>
+      <div className="goal-list">
+        {view.groups.goals.map(goal =>
+          <button className="goal-shortcut" id={"shortcut-" + encodeURIComponent(goal.id)} key={goal.id} title={goal.title}
+            aria-current={goals && task === goal} onClick={() => view.follow("goals", goal.id)}>
+            {marker(goal.title)}<span className="goal-name">{goal.title}</span>
+          </button>
+        )}
+      </div>
       <div className="landscape" aria-hidden="true"><Landscape /></div>
       <footer>
         <div className="scheme" title={view.scheme.name}>
@@ -79,6 +87,13 @@ export function Screen({ view }: { view: View }) {
     </aside>
   }
 
+  function marker(goal?: string) {
+    if (!goal) return null
+    const color = view.groups.colors.get(goal)
+    return <span className="goal-mark" title={goal} aria-hidden="true"
+      style={{ color: `color-mix(in srgb, ${color} 90%, var(--ink))` }} />
+  }
+
   function list() {
     return <section id="list" aria-label={names[tab]}>
       <div className="list-head">
@@ -87,7 +102,9 @@ export function Screen({ view }: { view: View }) {
       </div>
       {rows.map((row, index) =>
         <button key={row.id} id={"task" + index} className={task === row ? "task chosen" : "task"} aria-pressed={task === row}
-          title={row.title} onClick={() => view.select(index)}>
+          title={"status" in row && row.goal ? row.goal + "\n" + row.title : row.title}
+          onClick={() => view.select(index)}>
+          {marker("actions" in row ? row.title : row.goal)}
           {ranked ? <span className="rank">#{index + 1}</span> : null}
           {ranked && "urgency" in row && row.urgency === 5 ? <span className="now">{tr("Now")}</span> : null}
           <span className="title">{row.title}</span>{"status" in row ? deadline(row) : null}
@@ -143,7 +160,7 @@ export function Screen({ view }: { view: View }) {
   function goalEntry(goal: Goal) {
     return <article className="goal">
       <div className="action">
-        <h1>{goal.title}</h1>
+        <h1>{marker(goal.title)}{goal.title}</h1>
         <section className="next">
           <h3>{tr("Actions")}</h3>
           {goal.actions.map(action =>
@@ -160,12 +177,12 @@ export function Screen({ view }: { view: View }) {
   }
 
   function entry(row: Task) {
-    const reopen = closed || row.status === "later" || row.canUndo
+    const startNow = row.status === "later" && !row.canUndo
     const goal = row.goal
     return <article>
       <div className="action">
         {goal ? <button id="goal-link" onClick={() => view.follow("goals", goal)}>
-          {icon(Flag)}{goal}{icon(ChevronRight)}
+          {marker(goal)}{goal}{icon(ChevronRight)}
         </button> : null}
         <h1>{row.title}</h1>
         <div className="dates">
@@ -181,8 +198,8 @@ export function Screen({ view }: { view: View }) {
           <p>{row.next}</p>
         </section> : null}
         <div className="buttons">
-          <button id="primary" onClick={() => view.complete()}>{icon(reopen ? RotateCcw : Check)}
-            {row.canUndo ? tr("Undo completion") : reopen ? tr("Reopen") : tr("Mark done")}
+          <button id="primary" onClick={() => view.complete()}>{icon(startNow ? ChevronRight : closed || row.canUndo ? RotateCcw : Check)}
+            {row.canUndo ? tr("Undo completion") : startNow ? tr("Start now") : closed ? tr("Reopen") : tr("Mark done")}
           </button>
           {!closed ? <button id="dismiss" onClick={() => view.dismiss()}>{icon(X)}{tr("Dismiss")}</button> : null}
         </div>

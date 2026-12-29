@@ -108,6 +108,23 @@ test("selection, actions, themes and undo work in the desktop window", async t =
   await expect(page.locator(".task")).toHaveCount(3)
 })
 
+test("Start now moves a future task from Scheduled to Open", async t => {
+  const { page, apply, close } = await desktop()
+  t.after(close)
+  const titles = page.locator(".task .title")
+  apply({ ...task("delivery", 4), available: "2099-05-01" }, { ...task("prints"), due: "2099-05-01" })
+  await expect(titles).toHaveText(["prints"])
+  await expect(page.locator("#nav2")).toHaveAccessibleName("Scheduled")
+  await page.click("#nav2")
+  await expect(titles).toHaveText(["delivery"])
+  await expect(page.locator(".task time")).toContainText("2099")
+  await expect(page.locator("#primary")).toHaveText("Start now")
+  await page.click("#primary")
+  await expect(page.locator("#nav2 small")).toHaveText("0")
+  await page.click("#nav0")
+  await expect(titles).toHaveText(["delivery", "prints"])
+})
+
 test("long-term goals link to ranked actions and keep completed actions", async t => {
   const { page, apply, close } = await desktop()
   t.after(close)
@@ -148,6 +165,48 @@ test("long-term goals link to ranked actions and keep completed actions", async 
   await frames.click()
   await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "true")
   await expect(heading).toHaveText("frames")
+})
+
+test("goal colors follow their tasks across ranks, lists and details", async t => {
+  const { page, apply, close } = await desktop()
+  t.after(close)
+  const row = (title: string) => page.locator(".task").filter({ hasText: title }).locator(".goal-mark")
+  const color = (title: string) => row(title).evaluate(el => getComputedStyle(el).color)
+  const link = page.locator("#goal-link .goal-mark")
+  const exhibit = "Exhibit at the gallery"
+  const studio = "Renovate the studio"
+  apply({ ...task("frames", 4), goal: exhibit }, { ...task("paint"), goal: studio },
+    { ...task("prints"), goal: exhibit, status: "done" }, task("supplies", 2))
+  const galleryColor = await color("frames")
+  const studioColor = await color("paint")
+  expect(galleryColor).not.toBe(studioColor)
+  await expect(row("supplies")).toHaveCount(0)
+  await expect(link).toHaveCSS("color", galleryColor)
+
+  const shortcuts = page.locator("aside .goal-list .goal-shortcut")
+  for (const [name, shade] of [[exhibit, galleryColor], [studio, studioColor]]) {
+    const shortcut = shortcuts.filter({ hasText: name })
+    await expect(shortcut).toBeVisible()
+    await expect(shortcut).toContainText(name, { useInnerText: true })
+    await expect(shortcut.locator(".goal-mark")).toHaveCSS("color", shade)
+  }
+  await shortcuts.filter({ hasText: studio }).click()
+  await expect(page.locator("h1")).toHaveText(studio)
+  await expect(page.locator(".goal-action")).toContainText("paint")
+  await page.click("#nav0")
+
+  apply({ id: "paint", revision: 1, impact: 5, reason: "The walls need sealing." },
+    { ...task("photos"), goal: "Build a portfolio" })
+  await expect(page.locator("#task0 .title")).toHaveText("paint")
+  expect(await color("paint")).toBe(studioColor)
+  expect(await color("frames")).toBe(galleryColor)
+  await page.click("#goal-link")
+  expect(await color(exhibit)).toBe(galleryColor)
+  expect(await color(studio)).toBe(studioColor)
+  await expect(page.locator("h1 .goal-mark")).toHaveCSS("color", galleryColor)
+  await page.click("#action-prints")
+  expect(await color("prints")).toBe(galleryColor)
+  await expect(link).toHaveCSS("color", galleryColor)
 })
 
 test("the selected rank and score track deadline changes and ties", async t => {

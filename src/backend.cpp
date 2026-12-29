@@ -77,6 +77,8 @@ void validate(const QJsonObject &row) {
             (!date(row, key).isValid() || date(row, key).toString(Qt::ISODate) != row[key].toString()))
             throw QString("Expected YYYY-MM-DD for %1.").arg(key);
     }
+    if (row["status"] == "later" && !row.contains("available"))
+        throw QStringLiteral("Scheduled tasks require a start date in available.");
     if (row.contains("due") && date(row, "available") > date(row, "due"))
         throw QStringLiteral("Availability must be on or before the due date.");
     if (row.contains("repeatDays") &&
@@ -192,16 +194,20 @@ void update(QJsonObject &records, QJsonObject patch, QDateTime now) {
     if (row == before && (event.isEmpty() || event == history.first().toObject()["text"].toString()))
         return;
     if (event.isEmpty()) {
+        const auto current = state(row, today);
+        const auto previous = state(before, today);
         if (completing)
             event = "Completed";
         else if (create)
             event = "Added";
         else if (requested == "dismissed")
             event = "Dismissed";
-        else if (requested == "open" && (undo || state(before, today) != "open"))
+        else if (current == "later" && previous != "later")
+            event = "Scheduled";
+        else if (current == "open" && (undo || previous != "open"))
             event = "Reopened";
-        else if (!requested.isEmpty() && requested != state(before, today))
-            event = "Moved to " + requested;
+        else if (current != previous)
+            event = "Moved to " + current;
         else
             event = "Updated";
     }
@@ -355,7 +361,7 @@ bool Backend::act(QString id, QString action) {
         if (!apply({QJsonObject{
                 {"id", id}, {"revision", revision}, {"status", states.value(action)}, {"eventSource", "Daybook"}}}))
             return false;
-        // Undo restores waiting and deferred tasks to the same group, even after a recurring completion.
+        // Undo restores waiting and scheduled tasks to the same group, even after a recurring completion.
         m_undo = {{"id", id},
                   {"revision", revision + 1},
                   {"status", row.value("status").toString()},

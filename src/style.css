@@ -57,7 +57,7 @@ aside header {
 }
 aside header span { padding-top: .32rem }
 aside header svg { width: 2.25rem; color: var(--accent) }
-nav { margin: 1rem .8rem; flex-shrink: 0 }
+nav { margin: 1rem .8rem .15rem; flex-shrink: 0 }
 nav button {
   width: 100%;
   justify-content: flex-start;
@@ -73,6 +73,21 @@ nav button[aria-current=true] { background: var(--selected); color: var(--ink); 
 nav button[aria-current=true] svg, nav button[aria-current=true] small { color: var(--accent) }
 nav .long-term { position: relative; margin-top: 1.65rem }
 nav .long-term::before { content: ""; position: absolute; inset: -.85rem .85rem auto; border-top: 1px solid var(--line) }
+.goal-list { margin: 0 .8rem; overflow-y: auto; flex: 0 1 auto; min-height: 0 }
+.goal-shortcut {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  padding: .67rem .6rem .67rem 1.2rem;
+  gap: 1.05rem;
+  color: var(--soft);
+  font-size: .97rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.goal-shortcut[aria-current=true] { color: var(--ink); font-weight: 650; background: var(--hover) }
+.goal-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
+.goal-list:not(:empty) + .landscape { flex: 1 10 0; max-height: 35vh }
 .landscape { margin-top: auto; min-height: 0; overflow: hidden; display: flex; align-items: end; mask-image: linear-gradient(transparent, black 14%) }
 .landscape svg { width: 100%; height: auto; display: block; flex-shrink: 0 }
 footer {
@@ -126,6 +141,7 @@ footer button, dialog button { width: 2.2rem; height: 2.2rem; border-radius: cal
 h2 { font-size: 1.48rem; letter-spacing: -.035em; font-weight: 660 }
 time { color: var(--soft); font-size: .92rem; white-space: nowrap; font-variant-numeric: tabular-nums }
 .task {
+  position: relative;
   width: 100%;
   justify-content: start;
   text-align: left;
@@ -137,6 +153,17 @@ time { color: var(--soft); font-size: .92rem; white-space: nowrap; font-variant-
   font-weight: 510;
   line-height: 1.4;
 }
+.goal-mark {
+  display: inline-block;
+  flex: none;
+  width: .8rem;
+  height: .8rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+#list:has(.goal-mark) .task { padding-left: 2.15rem }
+.task .goal-mark { position: absolute; left: .77rem }
+.goal h1 .goal-mark { width: .48em; height: .48em; margin-right: .4em; vertical-align: .07em }
 .rank {
   flex: none;
   color: var(--soft);
@@ -299,16 +326,15 @@ dd { color: var(--accent); text-align: right }
   .history { border: none; margin: 0; padding-top: .55rem }
 }
 @media (width < 1010px) {
-  main { --rail: 4.8rem }
-  aside header { justify-content: center; margin: 0 }
-  aside header span, nav span, #schemeName { display: none }
-  nav { margin-inline: .55rem }
-  nav button { position: relative; justify-content: center; padding: 0; height: 3.65rem; gap: .15rem; flex-direction: column }
-  nav small { margin: 0; font-size: .75rem }
-  footer { padding: .4rem .3rem .8rem; flex-direction: column; gap: .5rem }
+  main { --rail: 11.8rem }
+  aside header { margin-inline: .9rem; font-size: 1.45rem }
+  nav, .goal-list { margin-inline: .5rem }
+  nav button { padding-inline: .6rem; gap: .55rem }
+  .goal-shortcut { padding-inline: .82rem .4rem; gap: .75rem }
+  footer { padding: .5rem .55rem .85rem }
   .scheme button { width: 1.86rem }
 }
-@media (width < 750px) {
+@media (width < 805px) {
   .split { grid-template-columns: 100%; grid-template-rows: clamp(9rem, var(--vertical), 100% - 14rem) minmax(0, 1fr) }
   #detail, #divider { grid-area: 2 / 1 }
   #divider { margin: -5px 0 0; width: auto; height: 10px; cursor: row-resize }
@@ -319,10 +345,16 @@ dd { color: var(--accent); text-align: right }
   .dates:has(span) { margin-top: .3rem }
   .next, .buttons { margin-top: 1rem }
 }
-@media (height < 625px) {
-  aside header { height: 4.2rem }
+@media (height < 760px) {
+  aside header { height: 3.7rem }
   nav { margin-block: .25rem }
-  nav button { height: 2.95rem }
+  nav button { height: 2.25rem }
+  nav .long-term { margin-top: 1rem }
+  nav .long-term::before { top: -.55rem }
+  .goal-shortcut { padding-block: .32rem }
+  footer { padding-block: .45rem }
+}
+@media (height < 625px) {
   .landscape svg { max-height: 100%; min-height: 9rem }
   .list-head { height: 4.2rem }
 }

@@ -122,6 +122,30 @@ class StoreTest(unittest.TestCase):
                 self.invoke({"id": "venue", "revision": 1, "goal": goal}, succeeds=False)
         self.assertEqual(self.invoke(), original)
 
+    def test_scheduled_tasks_need_a_start_date(self):
+        self.invoke(task("lights", status="later", due=day(3)), succeeds=False)
+        self.invoke(task("lights", status="later", available="invalid"), succeeds=False)
+        self.invoke(task("lights", status="waiting"))
+        (scheduled,) = self.invoke({"id": "lights", "revision": 1, "status": "later", "available": day(2)})
+        self.assertEqual(scheduled["status"], "later")
+        self.assertEqual(scheduled["history"][0]["text"], "Scheduled")
+        self.invoke({"id": "lights", "revision": 2, "available": None}, succeeds=False)
+        self.assertEqual(self.invoke(), [scheduled])
+        (active,) = self.invoke({"id": "lights", "revision": 2, "available": day(0)})
+        self.assertEqual(active["status"], "open")
+        (past,) = self.invoke({"id": "lights", "revision": 3, "available": day(-1)})
+        self.assertEqual(past["status"], "open")
+
+    def test_reject_undated_schedule_on_read(self):
+        self.invoke(task("lights", status="later", available=day(1)))
+        path = self.directory / "tasks.json"
+        records = json.loads(path.read_text())
+        del records["lights"]["available"]
+        path.write_text(json.dumps(records))
+        self.invoke(succeeds=False)
+        self.invoke(task("frames"), succeeds=False)
+        self.assertEqual(json.loads(path.read_text()), records)
+
     def test_recurring_completion_and_correction(self):
         self.invoke(task("filters", available=day(-2), due=day(1), repeatDays=14))
         done = {"id": "filters", "revision": 1, "status": "done", "event": "Replaced filter"}

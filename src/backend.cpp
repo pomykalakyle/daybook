@@ -56,6 +56,8 @@ void checkText(const QJsonObject &row, const QString &key, int limit) {
 void validate(const QJsonObject &row) {
     for (const auto key : {"title", "source"})
         checkText(row, key, 200);
+    if (row.contains("goal"))
+        checkText(row, "goal", 200);
     checkText(row, "next", 500);
     QSet<QString> reasons;
     for (auto it = explanations.cbegin(); it != explanations.cend(); ++it) {
@@ -163,7 +165,8 @@ void update(QJsonObject &records, QJsonObject patch, QDateTime now) {
             !patch.contains(it.value()))
             throw QString("Include %1 when changing %2.").arg(it.value(), it.key());
     }
-    static const auto fields = QStringList{"title", "next", "source", "link", "due", "available", "repeatDays", "status"}
+    static const auto fields = QStringList{"title", "next", "source", "goal", "link", "due", "available",
+                                           "repeatDays", "status"}
                                + explanations.keys() + explanations.values();
     for (auto it = patch.begin(); it != patch.end(); ++it) {
         if (!fields.contains(it.key()))
@@ -177,6 +180,8 @@ void update(QJsonObject &records, QJsonObject patch, QDateTime now) {
         row.value("repeatDays") != before.value("repeatDays"))
         row.remove("previous");
     validate(row);
+    if (row.contains("goal"))
+        row["goal"] = row.value("goal").toString().simplified();
     if (completing && row.contains("repeatDays")) {
         if (before.contains("previous") && state(before, today) == "later")
             throw QStringLiteral("That occurrence is already complete.");

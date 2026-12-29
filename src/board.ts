@@ -1,13 +1,16 @@
 import { schemes } from "./schemes"
 
-export const tabs = ["open", "waiting", "later", "done", "dismissed"] as const
+export const statuses = ["open", "waiting", "later", "done", "dismissed"] as const
+export const tabs = [...statuses, "goals"] as const
 export type Tab = typeof tabs[number]
+type Status = typeof statuses[number]
 type Action = "done" | "dismiss" | "reopen" | "undo"
 export interface Task {
   id: string
   title: string
   next: string
-  status: Tab
+  status: Status
+  goal?: string
   revision: number
   history: { text: string; at: string; source: string }[]
   due?: string
@@ -22,6 +25,12 @@ export interface Task {
   effort: number
   urgency: number
   baseUrgency: number
+}
+
+export interface Goal {
+  id: string
+  title: string
+  actions: Task[]
 }
 
 export interface Preferences {
@@ -90,7 +99,7 @@ export function effortMultiplier(effort: number) {
 }
 
 export function group(tasks: Task[]) {
-  const groups: Record<Tab, Task[]> = { open: [], waiting: [], later: [], done: [], dismissed: [] }
+  const groups: Record<Status, Task[]> = { open: [], waiting: [], later: [], done: [], dismissed: [] }
   // A live release can still be connected to a worker with the prior scoring
   // rules. Derive the displayed score and order from the ratings together.
   for (const task of tasks) {
@@ -104,10 +113,20 @@ export function group(tasks: Task[]) {
   groups.later.sort((a, b) => (a.available ?? "9999").localeCompare(b.available ?? "9999"))
   for (const group of [groups.done, groups.dismissed])
     group.sort((a, b) => b.history[0].at.localeCompare(a.history[0].at))
-  return groups
+  // Include finished actions so completing the last step keeps the goal visible.
+  const goals = new Map<string, Goal>()
+  for (const status of statuses) {
+    for (const action of groups[status]) {
+      if (!action.goal) continue
+      const goal: Goal = goals.get(action.goal) ?? { id: action.goal, title: action.goal, actions: [] }
+      goal.actions.push(action)
+      goals.set(goal.id, goal)
+    }
+  }
+  return { ...groups, goals: [...goals.values()].sort((a, b) => a.title.localeCompare(b.title)) }
 }
 
-export function locate(session: Session, rows: Task[]) {
+export function locate(session: Session, rows: (Task | Goal)[]) {
   const place = session.positions[session.tab] ??= { list: 0, detail: 0, index: 0 }
   const found = rows.findIndex(task => task.id === place.id)
   if (found === -1) place.detail = 0

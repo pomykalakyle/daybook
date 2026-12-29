@@ -1,14 +1,14 @@
 import { Fragment } from "react"
 import {
   CalendarClock, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck,
-  Clock3, History, Inbox, Keyboard, Repeat2, RotateCcw, X, CircleX, type LucideIcon,
+  Clock3, Flag, History, Inbox, Keyboard, Repeat2, RotateCcw, X, CircleX, type LucideIcon,
 } from "lucide-react"
 import type { View } from "./app"
-import { effortMultiplier, tabs, type Task } from "./board"
+import { effortMultiplier, tabs, type Goal, type Task } from "./board"
 import { Landscape } from "./landscape"
 
 const icon = (Icon: LucideIcon) => <Icon strokeWidth={1.8} aria-hidden="true" />
-const symbols = [Inbox, Clock3, CalendarClock, CircleCheck, CircleX]
+const symbols = [Inbox, Clock3, CalendarClock, CircleCheck, CircleX, Flag]
 const sunrise = <svg viewBox="0 0 40 36" fill="none" aria-hidden="true">
   <path fill="currentColor" d="M11 19a9 9 0 0 1 18 0z"/>
   <path stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"
@@ -19,9 +19,11 @@ const sunrise = <svg viewBox="0 0 40 36" fill="none" aria-hidden="true">
 export function Screen({ view }: { view: View }) {
   const { prefs, data, task, rows, state } = view
   const tr = (text: string) => data.labels[text] ?? text
-  const names = [tr("Open"), tr("Waiting"), tr("Later"), tr("Done"), tr("Dismissed")]
+  const names = [tr("Open"), tr("Waiting"), tr("Later"), tr("Done"), tr("Dismissed"), tr("Long-term")]
   const tab = tabs.indexOf(state.tab)
-  const ranked = tab === 0
+  const ranked = state.tab === "open"
+  const goals = state.tab === "goals"
+  const closed = state.tab === "done" || state.tab === "dismissed"
   const now = new Date()
   const tomorrow = new Date(now)
   tomorrow.setDate(now.getDate() + 1)
@@ -39,8 +41,8 @@ export function Screen({ view }: { view: View }) {
   const overdue = (iso: string) => new Date(iso + "T00:00:00").getTime() < today
   const dueClass = (iso: string) => new Date(iso + "T00:00:00").getTime() <= today ? "urgent" : ""
   const deadline = (row: Task) => {
-    if (tab >= 3) return <time>{short(new Date(row.history[0].at))}</time>
-    if (tab === 2 && row.available) {
+    if (row.status === "done" || row.status === "dismissed") return <time>{short(new Date(row.history[0].at))}</time>
+    if (row.status === "later" && row.available) {
       return <time title={tr("Available %1").replace("%1", date(row.available, false))}>
         {icon(CalendarClock)} {tr("From %1").replace("%1", date(row.available))}
       </time>
@@ -56,6 +58,7 @@ export function Screen({ view }: { view: View }) {
       <header>{sunrise}<span>Daybook</span></header>
       <nav>
         {tabs.map((key, index) => <button key={key} id={"nav" + index} title={names[index] + " (" + view.groups[key].length + ")"}
+          className={key === "goals" ? "long-term" : undefined}
           aria-label={names[index]} aria-current={tab === index} onClick={() => view.switchTo(key)}>
           {icon(symbols[index])}<span>{names[index]}</span><small>{view.groups[key].length}</small>
         </button>)}
@@ -79,19 +82,19 @@ export function Screen({ view }: { view: View }) {
   function list() {
     return <section id="list" aria-label={names[tab]}>
       <div className="list-head">
-        <h2>{ranked ? tr("Up next") : names[tab]}</h2>
-        <time>{now.toLocaleDateString(language, { weekday: "short", month: "short", day: "numeric" })}</time>
+        <h2>{ranked ? tr("Up next") : goals ? tr("Long-term goals") : names[tab]}</h2>
+        {!goals ? <time>{now.toLocaleDateString(language, { weekday: "short", month: "short", day: "numeric" })}</time> : null}
       </div>
       {rows.map((row, index) =>
         <button key={row.id} id={"task" + index} className={task === row ? "task chosen" : "task"} aria-pressed={task === row}
           title={row.title} onClick={() => view.select(index)}>
           {ranked ? <span className="rank">#{index + 1}</span> : null}
-          {ranked && row.urgency === 5 ? <span className="now">{tr("Now")}</span> : null}
-          <span className="title">{row.title}</span>{deadline(row)}
-          {ranked ? <span className="points">{row.score === 1 ? tr("1 pt") : tr("%1 pts").replace("%1", String(row.score))}</span> : null}
+          {ranked && "urgency" in row && row.urgency === 5 ? <span className="now">{tr("Now")}</span> : null}
+          <span className="title">{row.title}</span>{"status" in row ? deadline(row) : null}
+          {ranked && "score" in row ? <span className="points">{row.score === 1 ? tr("1 pt") : tr("%1 pts").replace("%1", String(row.score))}</span> : null}
         </button>
       )}
-      {!rows.length ? <p className="empty">{tr("No tasks here")}</p> : null}
+      {!rows.length ? <p className="empty">{goals ? tr("No long-term goals") : tr("No tasks here")}</p> : null}
     </section>
   }
 
@@ -137,28 +140,51 @@ export function Screen({ view }: { view: View }) {
     </section>
   }
 
+  function goalEntry(goal: Goal) {
+    return <article className="goal">
+      <div className="action">
+        <h1>{goal.title}</h1>
+        <section className="next">
+          <h3>{tr("Actions")}</h3>
+          {goal.actions.map(action =>
+            <button key={action.id} id={"action-" + action.id} className="goal-action"
+              onClick={() => view.follow(action.status, action.id)}>
+              <span>{action.title}</span>
+              <span className="action-state">{names[tabs.indexOf(action.status)]}</span>
+              {icon(ChevronRight)}
+            </button>
+          )}
+        </section>
+      </div>
+    </article>
+  }
+
   function entry(row: Task) {
-    const reopen = tab >= 2 || row.canUndo
+    const reopen = closed || row.status === "later" || row.canUndo
+    const goal = row.goal
     return <article>
       <div className="action">
+        {goal ? <button id="goal-link" onClick={() => view.follow("goals", goal)}>
+          {icon(Flag)}{goal}{icon(ChevronRight)}
+        </button> : null}
         <h1>{row.title}</h1>
         <div className="dates">
-          {row.available && tab === 2 ? <span>{icon(CalendarClock)}
+          {row.available && row.status === "later" ? <span>{icon(CalendarClock)}
             {tr("Available %1").replace("%1", date(row.available, false))}</span> : null}
-          {row.due ? <span className={tab < 3 ? dueClass(row.due) : ""}>{icon(CalendarDays)}
-            {(tab < 3 && overdue(row.due) ? tr("Overdue since %1") : tr("Due %1")).replace("%1", date(row.due, false))}</span> : null}
+          {row.due ? <span className={closed ? "" : dueClass(row.due)}>{icon(CalendarDays)}
+            {(!closed && overdue(row.due) ? tr("Overdue since %1") : tr("Due %1")).replace("%1", date(row.due, false))}</span> : null}
           {row.repeatDays ? <span>{icon(Repeat2)}
             {tr("Every %1 days").replace("%1", String(row.repeatDays))}</span> : null}
         </div>
-        {tab < 3 ? <section className="next">
-          <h3>{tab === 1 ? tr("Waiting on") : tr("Next step")}</h3>
+        {!closed ? <section className="next">
+          <h3>{row.status === "waiting" ? tr("Waiting on") : tr("Next step")}</h3>
           <p>{row.next}</p>
         </section> : null}
         <div className="buttons">
           <button id="primary" onClick={() => view.complete()}>{icon(reopen ? RotateCcw : Check)}
             {row.canUndo ? tr("Undo completion") : reopen ? tr("Reopen") : tr("Mark done")}
           </button>
-          {tab < 3 ? <button id="dismiss" onClick={() => view.dismiss()}>{icon(X)}{tr("Dismiss")}</button> : null}
+          {!closed ? <button id="dismiss" onClick={() => view.dismiss()}>{icon(X)}{tr("Dismiss")}</button> : null}
         </div>
         {ranked ? ranking(row) : null}
       </div>
@@ -199,7 +225,7 @@ export function Screen({ view }: { view: View }) {
       <div className="split">
         {list()}
         <div id="divider" role="separator" onPointerDown={(ev) => view.drag(ev)}></div>
-        <div id="detail">{task ? entry(task) : null}</div>
+        <div id="detail">{task ? "actions" in task ? goalEntry(task) : entry(task) : null}</div>
       </div>
     </div>
     {help()}

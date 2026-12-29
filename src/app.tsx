@@ -78,6 +78,13 @@ export class View {
     this.restore()
   }
 
+  follow(tab: Tab, id: string) {
+    this.switchTo(tab)
+    this.select(this.rows.findIndex(row => row.id === id))
+    this.detail.scrollTop = 0
+    this.list.querySelector<HTMLElement>(".chosen")?.focus()
+  }
+
   select(index: number) {
     if (!this.rows[index] || this.place.index === index) return
     Object.assign(this.place, { id: this.rows[index].id, index, detail: 0 })
@@ -106,13 +113,13 @@ export class View {
   }
 
   complete() {
-    if (!this.task) return
+    if (!this.task || "actions" in this.task) return
     const reopen = this.task.canUndo || !["open", "waiting"].includes(this.state.tab)
     void apply(this.live.board, this.state, this.task, reopen ? "reopen" : "done")
   }
 
   dismiss() {
-    if (this.task && !["done", "dismissed"].includes(this.state.tab))
+    if (this.task && !("actions" in this.task) && !["done", "dismissed"].includes(this.state.tab))
       void apply(this.live.board, this.state, this.task, "dismiss")
   }
 
@@ -169,7 +176,10 @@ export class View {
         case "e": case "arrowup": this.select(this.place.index - 1); break
         case "m": case "arrowleft": this.switchTo(tabs[index - 1]); break
         case "i": case "arrowright": this.switchTo(tabs[index + 1]); break
-        case " ": this.complete(); break
+        case " ":
+          if (event.target instanceof Element && event.target.closest("#goal-link, .goal-action")) return
+          this.complete()
+          break
         case "d": this.dismiss(); break
         case "r": if (this.state.tab === "open") this.toggleReason(); break
         default: return

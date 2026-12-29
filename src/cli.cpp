@@ -24,7 +24,9 @@ Urgency 5 ranks first. Dates alone can raise urgency only as high as 4.
 Base score = impact × urgency. Effort 1 doubles it and effort 2 adds 50%.
 For equal scores, prefer lower effort, then earlier deadlines.
 Use a lowercase slug for id and 1 to 5 for each rating. Optional fields:
-link, due and available (YYYY-MM-DD), repeatDays, status, event, eventSource and at.
+goal, link, due and available (YYYY-MM-DD), repeatDays, status, event, eventSource and at.
+Use the same goal name on related tasks (one nonblank line, up to 200 characters).
+Completing a task keeps its goal. Set goal to null to remove the association.
 For updates send id, current revision and changed fields only.
 Use baseUrgency from list when inspecting the original urgency rating.
 Set status to done, dismissed, waiting, later or open. Completing a

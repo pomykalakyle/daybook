@@ -4,11 +4,17 @@ Use the local CLI from a trusted assistant with existing access to the user's so
 
 ## Capture
 
-Read `daybook list` privately before making changes. Match existing goals across sources, including closed items. Add concrete obligations, errands and explicit commitments directly. Skip suggestions, news, automated noise and ordinary project activity. A reminder and an email about the same bill belong to one task.
+Read `daybook list` privately before making changes. Match existing tasks across sources, including closed items. Add concrete obligations, errands and explicit commitments directly. Skip suggestions, news, automated noise and ordinary project activity. A reminder and an email about the same bill belong to one task.
 
 For a scheduled pass, inspect new mail and user conversations since the last complete check. Include verified text relays, check for changes to existing tasks and cover any gaps after a failed run. Only count the user's own commitments. Never interpret a quoted message or a collector run as a new request. Keep the last successful check in private agent context. If access fails, report the gap and keep existing data.
 
 Run `daybook help` for the fields. Write a JSON array to `daybook apply` on stdin. Use a stable lowercase ID and a short action title. Describe one next step, the consequence of delay, and the source. For a waiting task, name the blocker in `next`. Use short event summaries, never message bodies, login details, private URLs, tokens or account numbers. For an update use the current revision and only the fields that changed. On a conflict read again and reconcile. Avoid repeat events for unchanged evidence.
+
+## Long-term goals
+
+When the user names a long-term goal, put its short name in `goal` on each concrete task that advances it. Reuse the exact name across all statuses. For example, “Open the gallery” could group “Book the venue” and “Arrange lighting”. Rank and check off each action individually. Never create a separate task for the goal itself.
+
+Keep `goal` when an action finishes, even if all known steps are done. Add the next confirmed action under the same name. Only when the user drops the goal or evidence confirms the whole outcome, clear `goal` with `null` on every associated task in one `daybook apply` batch. Include an `event` on each task naming the goal and why it ended so the connection stays in history.
 
 ## Rank and revisit
 

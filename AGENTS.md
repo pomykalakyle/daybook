@@ -2,6 +2,8 @@
 
 Design for choosing one obligation and acting on it. Follow the Work Board pattern with status navigation, a quiet ranked list and the selected task beside it. Keep deadlines easy to find. Show scoring factors and the explanation with the selected task. A table suits dense data comparisons elsewhere. Here it distracted from the task itself.
 
+Group concrete tasks under their long-term goal across all statuses. Only tasks have a rank, status and checkbox. Keep the goal visible after the last task is done so the next step can join it.
+
 Keep the selected task, next action and controls together. Preserve selection, split and scroll on refresh. Keep copy short and use tooltips for secondary context. Keep Daybook visually distinct from Video Manager. Use the active color scheme for all interface surfaces and states. Switching schemes must preserve the workspace.
 
 Use Electron and React with strict TypeScript for the desktop app. Keep the headless task store and CLI independent of the window. Keep code and data updates live in the same window. Preserve the active list, task, focus, scroll positions, divider, theme and undo history across releases. A failed update must leave the working view usable.

@@ -94,6 +94,34 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(updated["urgency"], 5)
         self.assertEqual(updated["reason"], draft["reason"])
 
+    def test_goal_survives_completion_until_explicit_resolution(self):
+        goal = "Open the gallery"
+        self.invoke(task("venue", goal="  Open   the\tgallery "), task("lighting"))
+        self.invoke({"id": "venue", "revision": 1, "status": "done"})
+        saved = {row["id"]: row for row in self.invoke()}
+        self.assertEqual(saved["venue"]["goal"], goal)
+        self.assertNotIn("goal", saved["lighting"])
+        steps = self.invoke({"id": "lighting", "revision": 1, "goal": goal})
+        self.assertEqual({row["id"]: row["goal"] for row in steps}, {"venue": goal, "lighting": goal})
+        event = "The gallery opened to visitors"
+        resolved = self.invoke(
+            {"id": "venue", "revision": 2, "goal": None, "event": event},
+            {"id": "lighting", "revision": 2, "status": "done", "goal": None, "event": event},
+        )
+        self.assertEqual(len(resolved), 2)
+        for row in resolved:
+            self.assertNotIn("goal", row)
+            self.assertEqual(row["status"], "done")
+            self.assertEqual(row["history"][0]["text"], event)
+            self.assertEqual(row["history"][-1]["text"], "Added")
+
+    def test_goal_requires_a_short_name(self):
+        original = self.invoke(task("venue", goal="x" * 200))
+        for goal in ("", " \t ", "First\nSecond", "First\rSecond", "x" * 201, 1):
+            with self.subTest(goal=goal):
+                self.invoke({"id": "venue", "revision": 1, "goal": goal}, succeeds=False)
+        self.assertEqual(self.invoke(), original)
+
     def test_recurring_completion_and_correction(self):
         self.invoke(task("filters", available=day(-2), due=day(1), repeatDays=14))
         done = {"id": "filters", "revision": 1, "status": "done", "event": "Replaced filter"}

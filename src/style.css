@@ -248,14 +248,15 @@ article.goal { display: block }
 .scale { grid-column: span 2; display: flex; gap: 3px; margin-top: .48rem }
 .scale i { flex: 1; height: .22rem; background: var(--line); border-radius: 2px }
 .scale .filled { background: var(--accent) }
-#ranking {
-  margin-top: 1.5rem;
+.ranking-links { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin-top: 1.5rem }
+.ranking-links button {
   padding: .28rem 0;
   color: var(--soft);
   font-size: .96rem;
   font-weight: 550;
 }
-#ranking:hover { color: var(--ink); background: transparent }
+#scoring { color: var(--accent) }
+.ranking-links button:hover { color: var(--ink); background: transparent; text-decoration: underline }
 #ranking[aria-expanded=true] svg { transform: rotate(180deg) }
 .now { color: var(--alert); font-size: .92rem; font-weight: 650 }
 .reasons { margin-top: .75rem; display: grid; gap: .9rem; line-height: 1.5; text-wrap: pretty }
@@ -300,6 +301,23 @@ li time { white-space: normal }
 dialog { background: var(--panel); border: 1px solid var(--line); color: inherit; padding: 1.6rem 2rem; border-radius: var(--radius) }
 dialog::backdrop { background: #0007 }
 dialog header { display: flex; align-items: center; justify-content: space-between; font-size: 1.28rem; font-weight: 620 }
+.guide { width: 61rem; padding-block: 0 1.6rem; color: var(--soft) }
+.guide header { position: sticky; top: 0; padding-block: 1rem .65rem; background: var(--panel); color: var(--ink) }
+.guide strong, .guide th { color: var(--ink); font-weight: 620 }
+.guide .formula { font-size: 1.15rem; color: var(--ink) }
+.worked { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: 1rem; overflow-wrap: anywhere }
+.worked b { color: var(--accent); font-size: 1.12rem; white-space: nowrap }
+.worked p { width: 100% }
+.guide table { border-collapse: collapse; margin-block: 1.25rem; width: 100%; text-align: left; line-height: 1.35 }
+.guide th, .guide td { border-bottom: 1px solid var(--line); padding: .7rem .8rem }
+.guide th:first-child, .guide :is(th, td):last-child { text-align: center }
+.guide td[aria-current=true] { color: var(--accent); background: var(--selected); font-weight: 620 }
+.guide > p + p { margin-top: .7rem }
+.guide p strong { margin-right: .45rem }
+@media (width < 800px) {
+  .guide { padding-inline: 1rem; max-width: calc(100vw - 1rem) }
+  .guide th, .guide td { padding: .55rem .35rem }
+}
 dl { margin-top: 1rem; display: grid; grid-template-columns: auto auto; gap: .8rem 3rem }
 dd { color: var(--accent); text-align: right }
 @container (width >= 37rem) {

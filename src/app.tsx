@@ -123,11 +123,17 @@ export class View {
     this.live.view?.draw()
   }
 
-  toggleHelp() {
-    this.state.help = !this.state.help
+  toggleHelp(page: "shortcuts" | "scoring" = "shortcuts") {
     const dialog = this.root.querySelector("dialog")!
-    if (this.state.help) dialog.showModal()
-    else dialog.close()
+    if (this.state.help) {
+      dialog.close()
+      this.state.help = false
+    } else {
+      this.state.help = page
+      this.draw()
+      dialog.showModal()
+      dialog.scrollTop = 0
+    }
   }
 
   complete() {
@@ -195,7 +201,7 @@ export class View {
         case "m": case "arrowleft": this.switchTo(tabs[index - 1]); break
         case "i": case "arrowright": this.switchTo(tabs[index + 1]); break
         case " ":
-          if (event.target instanceof Element && event.target.closest("#goal-link, .goal-action, .goal-shortcut, #thread")) return
+          if (event.target instanceof Element && event.target.closest("#goal-link, .goal-action, .goal-shortcut, #thread, #scoring")) return
           this.complete()
           break
         case "d": this.dismiss(); break
@@ -210,6 +216,7 @@ export class View {
 export function mount(live: Live) {
   const previous = live.view
   const focus = document.activeElement?.id
+  const helpScroll = previous?.root.querySelector("dialog")?.scrollTop ?? 0
   // A scoring change can move the focused row to a different slot.
   const slot = focus?.match(/^task(\d+)$/)
   const focusedId = slot && previous?.rows[Number(slot[1])]?.id
@@ -230,7 +237,11 @@ export function mount(live: Live) {
   previous?.react.unmount()
   live.view = next
   next.restore()
-  if (live.session.help) next.root.querySelector("dialog")!.showModal()
+  if (live.session.help) {
+    const dialog = next.root.querySelector("dialog")!
+    dialog.showModal()
+    dialog.scrollTop = helpScroll
+  }
   const target = focusedId ? "task" + next.rows.findIndex(row => row.id === focusedId) : focus
   if (target) document.getElementById(target)?.focus({ preventScroll: true })
   document.addEventListener("keydown", next.key, { signal: next.events.signal })

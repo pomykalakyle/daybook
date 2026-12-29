@@ -1,6 +1,6 @@
 import { Fragment } from "react"
 import {
-  CalendarClock, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck,
+  BookOpen, CalendarClock, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck,
   Clock3, Flag, History, Inbox, Keyboard, MessageSquarePlus, MessagesSquare, Repeat2, RotateCcw, X, CircleX, type LucideIcon,
 } from "lucide-react"
 import type { View } from "./app"
@@ -115,6 +115,13 @@ export function Screen({ view }: { view: View }) {
     </section>
   }
 
+  function urgencyChange(row: Task) {
+    return row.due && row.urgency > row.baseUrgency
+      ? tr("The %1 deadline raises urgency from %2 to %3.")
+        .replace("%1", date(row.due, false)).replace("%2", String(row.baseUrgency)).replace("%3", String(row.urgency))
+      : ""
+  }
+
   function ranking(row: Task) {
     const rank = view.place.index + 1
     const multiplier = effortMultiplier(row.effort)
@@ -123,13 +130,9 @@ export function Screen({ view }: { view: View }) {
         .replace("%3", String(multiplier)).replace("%4", String(row.effort))
       : tr("Impact %1 × urgency %2"))
       .replace("%1", String(row.impact)).replace("%2", String(row.urgency))
-    const raised = row.due && row.urgency > row.baseUrgency
-      ? tr("The %1 deadline raises urgency from %2 to %3.")
-        .replace("%1", date(row.due, false)).replace("%2", String(row.baseUrgency)).replace("%3", String(row.urgency))
-      : ""
     const factors = [
       { name: tr("Impact"), rating: row.impact, reason: row.reason },
-      { name: tr("Urgency"), rating: row.urgency, reason: [row.urgencyReason, raised].filter(Boolean).join(" ") },
+      { name: tr("Urgency"), rating: row.urgency, reason: [row.urgencyReason, urgencyChange(row)].filter(Boolean).join(" ") },
       { name: tr("Effort"), rating: row.effort, reason: row.effortReason },
     ]
     return <section className="ranking">
@@ -145,9 +148,14 @@ export function Screen({ view }: { view: View }) {
           </span>
         </div>)}
       </div>
-      <button id="ranking" aria-expanded={prefs.explain} onClick={() => view.toggleReason()}>
-        {tr("Why this ranking")} {icon(ChevronDown)}
-      </button>
+      <div className="ranking-links">
+        <button id="ranking" aria-expanded={prefs.explain} onClick={() => view.toggleReason()}>
+          {tr("Why this ranking")} {icon(ChevronDown)}
+        </button>
+        <button id="scoring" aria-haspopup="dialog" onClick={() => view.toggleHelp("scoring")}>
+          {icon(BookOpen)}{tr("Scoring guide")}
+        </button>
+      </div>
       {prefs.explain ? <div className="reasons">
         {factors.map(({ name, rating, reason }) => <div key={name} className="reason">
           <strong>{name} <b>{rating}/5</b></strong>
@@ -234,18 +242,59 @@ export function Screen({ view }: { view: View }) {
     </article>
   }
 
+  function scoringGuide() {
+    const row = ranked && task && !("actions" in task) ? task : undefined
+    const scales = [
+      [tr("Catastrophic loss or risk to life"), tr("Act now to prevent or stop immediate harm"), tr("Exceptionally demanding mental work")],
+      [tr("A serious loss is likely"), tr("Act soon to avoid a concrete problem"), tr("Substantial planning, focus or coordination")],
+      [tr("An important but manageable setback"), tr("Waiting has a meaningful cost"), tr("Several steps requiring thought")],
+      [tr("A bothersome problem"), tr("Acting sooner helps a little"), tr("Routine work, like a simple email")],
+      [tr("A trivial annoyance"), tr("Waiting costs nothing"), tr("A couple of clicks")],
+    ]
+    return <>
+      <p className="formula">{tr("Points = impact × urgency × effort multiplier")}</p>
+      {row ? <div className="worked">
+        <strong>{row.title}</strong>
+        <b>{row.impact} × {row.urgency} × {effortMultiplier(row.effort)} = {row.score}</b>
+        <p><strong>{tr("Saved urgency %1").replace("%1", String(row.baseUrgency))}</strong>{" "}
+          {row.urgencyReason} {urgencyChange(row)}</p>
+      </div> : null}
+      <table>
+        <thead><tr>
+          <th>{tr("Rating")}</th><th>{tr("Impact if skipped")}</th>
+          <th>{tr("Urgency if delayed")}</th><th>{tr("Effort to finish")}</th><th>{tr("Multiplier")}</th>
+        </tr></thead>
+        <tbody>{scales.map(([impact, urgency, effort], index) => {
+          const rating = 5 - index
+          return <tr key={rating}>
+            <th scope="row">{rating}</th>
+            <td aria-current={row?.impact === rating}>{impact}</td>
+            <td aria-current={row?.urgency === rating}>{urgency}</td>
+            <td aria-current={row?.effort === rating}>{effort}</td>
+            <td aria-current={row?.effort === rating}>×{effortMultiplier(rating)}</td>
+          </tr>
+        })}</tbody>
+      </table>
+      <p><strong>{tr("Effort")}</strong> {tr("Count all remaining work, including preparation and revisions. Exclude time waiting on others.")}</p>
+      <p><strong>{tr("Deadlines")}</strong> {tr("A due date raises urgency to at least 2 within 14 days, 3 within 7 days and 4 within 3 days or once overdue. Only a saved rating can set 5.")}</p>
+      <p><strong>{tr("Rank")}</strong> {tr("Open and Waiting rank separately. Urgency 5 comes first, then all other tasks. Each group sorts by highest points, then lowest effort, then earliest deadline.")}</p>
+    </>
+  }
+
   function help() {
+    const scoring = state.help === "scoring"
     const bindings = [
       ["N / E", tr("Next / previous task")], ["M / I", tr("Previous / next list")],
       [tr("Space"), tr("Complete or reopen")], ["D", tr("Dismiss")], ["R", tr("Show or hide ranking")],
       ["T / Shift+T", tr("Next / previous color scheme")],
       ["Ctrl+Z / Ctrl+Shift+Z", tr("Undo / redo")], ["?", tr("Shortcuts")], ["Q", tr("Quit")],
     ]
-    return <dialog onCancel={() => { state.help = false }}>
-      <header>{tr("Shortcuts")}
+    return <dialog className={scoring ? "guide" : undefined} aria-labelledby="help-title" onCancel={() => { state.help = false }}>
+      <header><span id="help-title">{scoring ? tr("Scoring guide") : tr("Shortcuts")}</span>
         <button id="close" title={tr("Close")} onClick={() => view.toggleHelp()}>{icon(X)}</button>
       </header>
-      <dl>{bindings.map(([key, label]) => <Fragment key={key}><dt>{label}</dt><dd>{key}</dd></Fragment>)}</dl>
+      {scoring ? scoringGuide() :
+        <dl>{bindings.map(([key, label]) => <Fragment key={key}><dt>{label}</dt><dd>{key}</dd></Fragment>)}</dl>}
     </dialog>
   }
 

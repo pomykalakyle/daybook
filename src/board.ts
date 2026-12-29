@@ -82,7 +82,7 @@ export interface Session {
   goalScroll?: number
   undo?: Edit
   redo?: Edit
-  help: boolean
+  help: false | "shortcuts" | "scoring"
   saving: boolean
   threads?: Map<string, ThreadResult | "pending">
 }

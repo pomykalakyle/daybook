@@ -17,7 +17,7 @@ cmake --install build --prefix "$HOME/.local"
 daybook open
 ```
 
-Run the same build and install steps for updates. An open window picks up the React interface, CSS and illustration together, keeping the selected task, pane sizes, scroll positions and undo history. Changes to Electron’s main process, preload script, startup code or task store take effect on the next launch.
+Run the same build and install steps for updates. An open window picks up changes to the React interface, task worker, data readers and T3 integration. It keeps the selected item, pane sizes, scroll positions and undo history. Changes to the Electron runtime, window launcher, preload bridge or startup code take effect on the next launch.
 
 The app starts empty. To try it with a temporary list, run the following in a separate shell.
 
@@ -44,6 +44,18 @@ I use [collector instructions](COLLECTOR.md) with T3 Code, an existing Gmail aud
 `daybook list` returns JSON. Use `daybook help` for updates. The app watches for changes while open. Tasks live in `$XDG_DATA_HOME/daybook/tasks.json`, normally under `~/.local/share`. This is a private, unencrypted local file. Keep it and any command output outside the repository.
 
 Use the arrows beside the scheme name to cycle through 12 dark color schemes. Daybook remembers the last one you used.
+
+## Dating
+
+**Dates** lists outings newest first. **Women** groups them by person. **Compare** puts impressions beside later outcomes. Use search to find a name, place or detail in a debrief. Linked actions are the same tasks you see on the board. Completing one leaves the journal intact.
+
+Like the task list, the journal is maintained outside the window. Keep a private `dating.json` beside `tasks.json` in the Daybook data directory. The window watches for updates. The journal is excluded from `daybook list` and task prompts.
+
+- Set `goal` to the exact name of the related long-term goal. Each member of `people` has an `id`, `name`, optional `context` and a `dates` array, oldest first. Array position determines date number.
+- Give each outing its own `id`. Use distinct, stable lowercase IDs with letters, digits and hyphens across people and outings. Use `YYYY-MM-DD` or just `YYYY` for `day`. Omit unknown values. Set `uncertainPerson` to true if an association is tentative.
+- Use `activity`, `summary`, `impression`, `outcome`, `followUp` and `nextTime` for text. Keep the impression and outcome short for comparison. Put debrief paragraphs in `notes` and related task IDs in `tasks`. Both are arrays of strings.
+
+Write updates by replacing the file atomically with a user-only file. An invalid edit leaves the last readable journal on screen with a warning.
 
 ## Keyboard
 

@@ -18,6 +18,8 @@ public:
 
     QVariantList tasks() const { return m_tasks; }
     QString error() const { return m_error; }
+    QJsonObject undoState() const { return m_undo; }
+    void restoreUndo(const QJsonObject &state) { m_undo = state; }
     bool apply(const QJsonArray &patches);
     Q_INVOKABLE bool act(QString id, QString action);
     Q_INVOKABLE void refresh();

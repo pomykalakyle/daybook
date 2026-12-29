@@ -6,7 +6,6 @@ import { join } from "node:path"
 import type { Task, ThreadResult } from "./board"
 
 const home = process.env.T3CODE_HOME || join(homedir(), ".t3")
-const threads = new Map<string, Promise<string>>()
 
 async function threadProject() {
   const config = process.env.XDG_CONFIG_HOME || join(homedir(), ".config")
@@ -48,7 +47,7 @@ async function start(task: Task) {
   return `t3code://threads/${environment}/${id}`
 }
 
-export async function openThread(task: Task): Promise<ThreadResult> {
+export async function openThread(task: Task, threads: Map<string, Promise<string>>): Promise<ThreadResult> {
   // Reuse the launch even if another click arrives before the CLI returns, or
   // the desktop fails to open the link after the thread was already created.
   let launch = threads.get(task.id)

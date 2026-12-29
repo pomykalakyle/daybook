@@ -1,8 +1,10 @@
 import { goalColors, schemes } from "./schemes"
+import type { Journal, JournalState } from "./journal"
 
 export const statuses = ["open", "waiting", "later", "done", "dismissed"] as const
 export const tabs = [...statuses, "goals"] as const
-export type Tab = typeof tabs[number]
+export const navigation = [...statuses, "dating", "goals"] as const
+export type Tab = typeof navigation[number]
 type Status = typeof statuses[number]
 export const isRanked = (tab: Tab) => tab === "open" || tab === "waiting"
 export type ThreadResult = "opened" | "created" | "unavailable" | "unconfirmed" | "changed"
@@ -44,6 +46,8 @@ export interface Preferences {
 }
 
 export interface Snapshot {
+  journal?: Journal
+  journalError?: boolean
   tasks: Task[]
   preferences: Partial<Preferences>
   error: string
@@ -76,6 +80,7 @@ interface Edit {
 }
 
 export interface Session {
+  journal?: JournalState
   prefs: Preferences
   tab: Tab
   positions: Partial<Record<Tab, Place>>
@@ -142,7 +147,7 @@ export function group(tasks: Task[]) {
   return { ...groups, colors, goals }
 }
 
-export function locate(session: Session, rows: (Task | Goal)[]) {
+export function locate(session: Session, rows: { id: string }[]) {
   const place = session.positions[session.tab] ??= { list: 0, detail: 0, index: 0 }
   const found = rows.findIndex(task => task.id === place.id)
   if (found === -1) place.detail = 0

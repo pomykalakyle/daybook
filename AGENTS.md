@@ -8,6 +8,10 @@ Keep the selected task, next action and controls together. Preserve selection, s
 
 Use Electron and React with strict TypeScript for the desktop app. Keep the headless task store and CLI independent of the window. Keep code and data updates live in the same window. Preserve the active list, task, focus, scroll positions, divider, theme and undo history across releases. A failed update must leave the working view usable.
 
+Keep the window launcher and preload bridge small. Put data readers and integrations in the reloadable service. Verify that a running window can adopt their changes without restarting.
+
+Use a notebook icon for Dating. Keep date records separate from task exports and link the same actions from the journal, goal and board. Closing an action must leave the date and its debrief intact.
+
 Check the rendered app with a busy list and long titles. Drag both ways through layout changes and inspect the list and details together, including expanded history, short lists and empty states. Use hidden Electron windows and synthetic data. Run bin/test before committing. For local updates, install the tested build with cmake --install build --prefix "$HOME/.local". Leave the open app running.
 
 This repository is public. Never check in real tasks, source excerpts, IDs, private instructions, paths, schedules, logs, credentials or screenshots of user data. Use an isolated DAYBOOK_DIR for tests. Keep personal ranking preferences and integration configuration outside this checkout.

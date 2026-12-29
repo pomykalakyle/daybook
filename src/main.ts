@@ -1,12 +1,9 @@
 import { app, BrowserWindow, ipcMain, Menu, protocol, session } from "electron"
-import { spawn } from "node:child_process"
 import { watch } from "node:fs"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { createInterface } from "node:readline"
 import { setTimeout as delay } from "node:timers/promises"
-import type { Snapshot } from "./board"
-import { openThread } from "./thread"
+import type { Service } from "./service"
 
 const origin = "daybook://app/"
 const capture = process.env.OMARCHY_LOOK_SCREENSHOT
@@ -15,34 +12,6 @@ const hidden = !!capture || process.env.DAYBOOK_TEST === "1"
 app.setName("Daybook")
 app.setDesktopName("daybook.desktop")
 protocol.registerSchemesAsPrivileged([{ scheme: "daybook", privileges: { standard: true, secure: true } }])
-
-// One ordered request stream per window. The worker exits on EOF, including
-// when the desktop process goes away unexpectedly.
-function openStore(win: BrowserWindow) {
-  const worker = spawn(join(__dirname, "../../bin/daybook"), ["--store"], { stdio: ["pipe", "pipe", "inherit"] })
-  const pending: ((result: unknown) => void)[] = []
-  const lines = createInterface({ input: worker.stdout })
-  lines.on("line", line => {
-    const message = JSON.parse(line)
-    if (message.changed) {
-      if (!win.isDestroyed()) win.webContents.send("changed")
-    } else pending.shift()?.(message.result)
-  })
-  function stopped() {
-    if (win.isDestroyed()) return
-    console.error("The Daybook task store stopped.")
-    app.exit(1)
-  }
-  worker.once("error", stopped)
-  worker.stdin.on("error", stopped)
-  worker.once("exit", stopped)
-  win.once("closed", () => worker.stdin.end())
-
-  return (method: string, args = {}) => new Promise(resolve => {
-    pending.push(resolve)
-    worker.stdin.write(JSON.stringify({ ...args, method }) + "\n")
-  })
-}
 
 async function takeScreenshot(win: BrowserWindow, path: string) {
   const keys = process.env.OMARCHY_LOOK_KEYS?.split(/\s+/).filter(Boolean) ?? []
@@ -88,36 +57,68 @@ async function openWindow() {
   web.setWindowOpenHandler(() => ({ action: "deny" }))
   web.on("will-navigate", event => event.preventDefault())
 
-  const request = openStore(win)
-  win.on("focus", () => void request("refresh"))
+  const threads = new Map<string, Promise<string>>()
+  let active: Service
+  let closed = false
+  async function candidate() {
+    // Only load the application module installed beside this trusted launcher.
+    const path = join(__dirname, "service.cjs")
+    delete require.cache[path]
+    const { connect } = require(path) as typeof import("./service")
+    let service: Service | undefined
+    service = await connect(() => {
+      if (service && service === active && !closed) web.send("changed")
+    }, threads)
+    return service
+  }
+  active = await candidate()
+  // Queue window operations during the short handoff. In particular, a checkoff
+  // must not race the transfer of undo state to the next worker.
+  let ready = Promise.resolve()
+  win.on("focus", () => void ready.then(() => active.refresh()))
   function handle(channel: string, action: (...args: unknown[]) => unknown) {
-    ipcMain.handle(channel, (event, ...args) => {
+    ipcMain.handle(channel, async (event, ...args) => {
       if (event.sender !== web || event.senderFrame !== web.mainFrame || web.getURL() !== origin + "index.html")
         throw new Error("Unexpected Daybook frame")
+      await ready
       return action(...args)
     })
   }
-  handle("snapshot", () => request("snapshot"))
-  handle("act", (id, revision, action) => request("act", { id, revision, action }))
-  handle("thread", async (id, revision) => {
-    await request("refresh")
-    const { tasks, error } = await request("snapshot") as Snapshot
-    const task = tasks.find(t => t.id === id && t.revision === revision)
-    if (error || !task || (task.status !== "open" && task.status !== "waiting")) return "changed"
-    return openThread(task)
-  })
-  handle("save", (schemeName, explain, ratio, vertical) => request("save", { schemeName, explain, ratio, vertical }))
+  handle("snapshot", () => active.snapshot())
+  handle("act", (id, revision, action) => active.act(id, revision, action))
+  handle("thread", (id, revision) => active.thread(id, revision))
+  handle("save", (schemeName, explain, ratio, vertical) => active.save(schemeName, explain, ratio, vertical))
   handle("quit", () => win.close())
   handle("ready", () => {
     if (capture) void takeScreenshot(win, capture)
     else if (!hidden) win.show()
   })
 
-  // The build publishes React, styles and artwork in one atomic rename.
+  // Installation publishes ui.js last, after the service and native worker.
+  async function upgrade() {
+    let next: Service | undefined
+    try {
+      next = await candidate()
+      await next.resume(await active.checkpoint())
+      const snapshot = await next.snapshot()
+      if (closed || snapshot.error || snapshot.journalError) throw new Error("Replacement data unavailable")
+      const old = active
+      active = next
+      old.close()
+      web.send("release")
+    } catch {
+      if (next !== active) next?.close()
+      if (!closed) console.error("Daybook update failed. Keeping the current version.")
+    }
+  }
   const watcher = watch(__dirname, (_, name) => {
-    if (name === "ui.js" && !web.isDestroyed()) web.send("release")
+    if (name === "ui.js" && !closed) ready = ready.then(upgrade)
   })
-  win.once("closed", () => watcher.close())
+  win.once("closed", () => {
+    closed = true
+    watcher.close()
+    active.close()
+  })
   await win.loadURL(origin + "index.html")
 }
 

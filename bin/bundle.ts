@@ -5,7 +5,7 @@ import { join } from "node:path"
 const outdir = process.argv[2]
 const options = { outdir, bundle: true, target: "es2023" }
 await build({
-  ...options, entryPoints: ["src/main.ts", "src/preload.ts"],
+  ...options, entryPoints: ["src/main.ts", "src/preload.ts", "src/service.ts"],
   platform: "node", format: "cjs", external: ["electron"], outExtension: { ".js": ".cjs" },
 })
 await copyFile("src/index.html", join(outdir, "index.html"))

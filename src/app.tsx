@@ -1,7 +1,8 @@
 import { createRoot } from "react-dom/client"
 import { flushSync } from "react-dom"
 import type { PointerEvent as ReactPointerEvent } from "react"
-import { apply, group, isRanked, locate, tabs, type Board, type Session, type Snapshot, type Tab } from "./board"
+import { apply, group, isRanked, locate, navigation, type Board, type Session, type Snapshot, type Tab } from "./board"
+import { browse, timeline, type JournalState } from "./journal"
 import { schemes } from "./schemes"
 import { Screen } from "./screen"
 import css from "./style.css"
@@ -20,10 +21,14 @@ export class View {
   readonly events = new AbortController()
   readonly state: Session
   groups: ReturnType<typeof group>
-  get rows() { return this.groups[this.state.tab] }
+  visits: ReturnType<typeof timeline>
+  get journal() { return this.state.journal ??= { mode: "dates", search: "" } }
+  get rows() { return this.state.tab === "dating" ? [] : this.groups[this.state.tab] }
+  get entries() { return this.state.tab === "dating" ? browse(this.visits, this.journal) : this.rows }
   get place() { return this.state.positions[this.state.tab]! }
   get task() { return this.rows[this.place.index] }
   get data() { return this.live.data }
+  tr = (key: string) => this.data.labels[key] ?? key
   get prefs() { return this.state.prefs }
   get scheme() { return schemes.find(s => s.name === this.prefs.schemeName) ?? schemes[0] }
   get list() { return this.root.querySelector<HTMLElement>("#list")! }
@@ -33,7 +38,8 @@ export class View {
   constructor(readonly live: Live) {
     this.state = live.session
     this.groups = group(this.data.tasks)
-    locate(this.state, this.rows)
+    this.visits = timeline(this.data.journal)
+    locate(this.state, this.entries)
   }
 
   remember() {
@@ -51,7 +57,8 @@ export class View {
   update() {
     this.remember()
     this.groups = group(this.data.tasks)
-    locate(this.state, this.rows)
+    this.visits = timeline(this.data.journal)
+    locate(this.state, this.entries)
     this.draw()
     this.restore()
   }
@@ -76,9 +83,30 @@ export class View {
     if (!tab || tab === this.state.tab) return
     this.remember()
     this.state.tab = tab
-    locate(this.state, this.rows)
+    locate(this.state, this.entries)
     this.draw()
     this.restore()
+  }
+  browse(mode: JournalState["mode"], id?: string, search = "") {
+    const current = this.entries[this.place.index]
+    let target = id
+    if (!target && current && "person" in current) {
+      if (mode === "women") target = current.person.id
+      else if (this.journal.mode === "women")
+        target = this.visits.find(v => v.person.id === current.person.id)?.id
+      else target = current.id
+    }
+    if (this.state.tab !== "dating") this.remember()
+    this.state.tab = "dating"
+    this.journal.mode = mode
+    this.journal.search = search
+    this.state.positions.dating = { id: target, index: 0, list: 0, detail: 0 }
+    locate(this.state, this.entries)
+    this.draw()
+    this.restore()
+    const selected = this.list.querySelector<HTMLElement>(".chosen")
+    selected?.scrollIntoView({ block: "nearest" })
+    if (id) selected?.focus({ preventScroll: true })
   }
 
   follow(tab: Tab, id: string) {
@@ -89,8 +117,9 @@ export class View {
   }
 
   select(index: number) {
-    if (!this.rows[index] || this.place.index === index) return
-    Object.assign(this.place, { id: this.rows[index].id, index, detail: 0 })
+    const row = this.entries[index]
+    if (!row || this.place.index === index) return
+    Object.assign(this.place, { id: row.id, index, detail: 0 })
     this.draw()
     this.detail.scrollTop = 0
     this.list.querySelector(".chosen")?.scrollIntoView({ block: "nearest" })
@@ -183,13 +212,17 @@ export class View {
   key = (event: KeyboardEvent) => {
     if (event.altKey || event.metaKey) return
     const key = event.key.toLowerCase()
+    if (event.target instanceof HTMLInputElement) {
+      if (key === "escape" && !event.target.value) event.target.blur()
+      return
+    }
     if (event.ctrlKey) {
       if (key !== "z" || this.state.help) return
       this.reverse(event.shiftKey)
     } else if (key === "q") this.live.board.quit()
     else if (key === "?" || (this.state.help && key === "escape")) this.toggleHelp()
     else if (!this.state.help) {
-      const index = tabs.indexOf(this.state.tab)
+      const index = navigation.indexOf(this.state.tab)
       if (event.repeat && !["n", "e", "arrowdown", "arrowup"].includes(key)) {
         event.preventDefault()
         return
@@ -198,10 +231,11 @@ export class View {
         case "t": this.cycle(event.shiftKey ? -1 : 1); break
         case "n": case "arrowdown": this.select(this.place.index + 1); break
         case "e": case "arrowup": this.select(this.place.index - 1); break
-        case "m": case "arrowleft": this.switchTo(tabs[index - 1]); break
-        case "i": case "arrowright": this.switchTo(tabs[index + 1]); break
+        case "m": case "arrowleft": this.switchTo(navigation[index - 1]); break
+        case "i": case "arrowright": this.switchTo(navigation[index + 1]); break
         case " ":
-          if (event.target instanceof Element && event.target.closest("#goal-link, .goal-action, .goal-shortcut, #thread, #scoring")) return
+          if (this.state.tab === "dating" || event.target instanceof Element &&
+            event.target.closest("#goal-link, .goal-action, .goal-shortcut, #thread, #scoring, .journal-link, #dating-nav, .check-task")) return
           this.complete()
           break
         case "d": this.dismiss(); break
@@ -216,6 +250,8 @@ export class View {
 export function mount(live: Live) {
   const previous = live.view
   const focus = document.activeElement?.id
+  const input = document.activeElement instanceof HTMLInputElement ? document.activeElement : null
+  const selection = input && [input.selectionStart, input.selectionEnd] as const
   const helpScroll = previous?.root.querySelector("dialog")?.scrollTop ?? 0
   // A scoring change can move the focused row to a different slot.
   const slot = focus?.match(/^task(\d+)$/)
@@ -244,5 +280,7 @@ export function mount(live: Live) {
   }
   const target = focusedId ? "task" + next.rows.findIndex(row => row.id === focusedId) : focus
   if (target) document.getElementById(target)?.focus({ preventScroll: true })
+  if (selection && document.activeElement instanceof HTMLInputElement)
+    document.activeElement.setSelectionRange(...selection)
   document.addEventListener("keydown", next.key, { signal: next.events.signal })
 }

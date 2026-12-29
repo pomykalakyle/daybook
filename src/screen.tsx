@@ -1,11 +1,12 @@
 import { Fragment } from "react"
 import {
   BookOpen, CalendarClock, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck,
-  Clock3, Flag, History, Inbox, Keyboard, MessageSquarePlus, MessagesSquare, Repeat2, RotateCcw, X, CircleX, type LucideIcon,
+  Clock3, Flag, History, Inbox, Keyboard, MessageSquarePlus, MessagesSquare, NotebookText, Repeat2, RotateCcw, X, CircleX, type LucideIcon,
 } from "lucide-react"
 import type { View } from "./app"
 import { effortMultiplier, isRanked, tabs, type Goal, type Task } from "./board"
 import { Landscape } from "./landscape"
+import { DateLink, DatingDetail, DatingList, RelatedAction } from "./dating"
 
 const icon = (Icon: LucideIcon) => <Icon strokeWidth={1.8} aria-hidden="true" />
 const symbols = [Inbox, Clock3, CalendarClock, CircleCheck, CircleX, Flag]
@@ -18,9 +19,11 @@ const sunrise = <svg viewBox="0 0 40 36" fill="none" aria-hidden="true">
 
 export function Screen({ view }: { view: View }) {
   const { prefs, data, task, rows, state } = view
-  const tr = (text: string) => data.labels[text] ?? text
+  const tr = view.tr
   const names = [tr("Open"), tr("Waiting"), tr("Scheduled"), tr("Done"), tr("Dismissed"), tr("Long-term")]
-  const tab = tabs.indexOf(state.tab)
+  const dating = state.tab === "dating"
+  const tab = state.tab === "dating" ? -1 : tabs.indexOf(state.tab)
+  const status = (task: Task) => names[tabs.indexOf(task.status)]
   const ranked = isRanked(state.tab)
   const goals = state.tab === "goals"
   const closed = state.tab === "done" || state.tab === "dismissed"
@@ -57,11 +60,13 @@ export function Screen({ view }: { view: View }) {
     return <aside>
       <header>{sunrise}<span>Daybook</span></header>
       <nav>
-        {tabs.map((key, index) => <button key={key} id={"nav" + index} title={names[index] + " (" + view.groups[key].length + ")"}
-          className={key === "goals" ? "long-term" : undefined}
+        {tabs.map((key, index) => <Fragment key={key}>
+          {key === "goals" && <button className="long-term" id="dating-nav" aria-current={dating}
+            onClick={() => view.switchTo("dating")}>{icon(NotebookText)}<span>{tr("Dating")}</span></button>}
+          <button id={"nav" + index} title={names[index] + " (" + view.groups[key].length + ")"}
           aria-label={names[index]} aria-current={tab === index} onClick={() => view.switchTo(key)}>
           {icon(symbols[index])}<span>{names[index]}</span><small>{view.groups[key].length}</small>
-        </button>)}
+        </button></Fragment>)}
       </nav>
       <div className="goal-list">
         {view.groups.goals.map(goal =>
@@ -166,12 +171,14 @@ export function Screen({ view }: { view: View }) {
   }
 
   function goalEntry(goal: Goal) {
+    const journal = goal.title === data.journal?.goal
     return <article className="goal">
       <div className="action">
         <h1>{marker(goal.title)}{goal.title}</h1>
         <section className="next">
           <h3>{tr("Actions")}</h3>
-          {goal.actions.map(action =>
+          {goal.actions.map(action => journal ?
+            <RelatedAction key={action.id} view={view} task={action} status={status(action)} /> :
             <button key={action.id} id={"action-" + action.id} className="goal-action"
               onClick={() => view.follow(action.status, action.id)}>
               <span>{action.title}</span>
@@ -180,11 +187,19 @@ export function Screen({ view }: { view: View }) {
             </button>
           )}
         </section>
+        {journal && <section className="next">
+          <h3>{tr("Recent dates")}</h3>
+          <button id="dating-history" className="journal-link" onClick={() => view.browse("dates")}>
+            {icon(NotebookText)}{tr("View all dates (%1)").replace("%1", String(view.visits.length))}{icon(ChevronRight)}
+          </button>
+          {view.visits.slice(0, 3).map(v => <DateLink key={v.id} view={view} visit={v} />)}
+        </section>}
       </div>
     </article>
   }
 
   function entry(row: Task) {
+    const related = view.visits.filter(v => v.tasks?.includes(row.id))
     const startNow = row.status === "later" && !row.canUndo
     const goal = row.goal
     const thread = ranked && state.threads?.get(row.id)
@@ -225,6 +240,10 @@ export function Screen({ view }: { view: View }) {
           </button> : null}
         </div>
         {issue ? <p className="thread-error" role="alert">{issue}</p> : null}
+        {related.length > 0 && <section className="next">
+          <h3>{tr("Related dates")}</h3>
+          {related.map(v => <DateLink key={v.id} view={view} visit={v} />)}
+        </section>}
         {ranked ? ranking(row) : null}
       </div>
       <section className="history">
@@ -302,10 +321,13 @@ export function Screen({ view }: { view: View }) {
     {sidebar()}
     <div className="workspace">
       {data.error ? <div role="alert">{data.error}</div> : null}
-      <div className="split">
-        {list()}
+      {dating && data.journalError && <div role="alert">{tr("Could not load the latest dating history.")}</div>}
+      {dating && data.journalError === undefined && <div role="alert">{tr("Dating history will load on the next launch.")}</div>}
+      <div className={dating ? "split journal" : "split"}>
+        {dating ? <DatingList view={view} /> : list()}
         <div id="divider" role="separator" onPointerDown={(ev) => view.drag(ev)}></div>
-        <div id="detail">{task ? "actions" in task ? goalEntry(task) : entry(task) : null}</div>
+        <div id="detail">{dating ? <DatingDetail view={view} status={status} />
+          : task ? "actions" in task ? goalEntry(task) : entry(task) : null}</div>
       </div>
     </div>
     {help()}

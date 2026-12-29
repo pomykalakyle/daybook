@@ -30,7 +30,7 @@ target_link_libraries(daybook PRIVATE daybook_core)
 set(web_dir "${CMAKE_BINARY_DIR}/lib/daybook")
 set(runtime "${CMAKE_SOURCE_DIR}/node_modules/electron/dist")
 file(GLOB web_sources CONFIGURE_DEPENDS src/*.ts src/*.tsx src/*.css tests/*.ts)
-set(web_files "${web_dir}/ui.js" "${web_dir}/main.cjs" "${web_dir}/preload.cjs"
+set(web_files "${web_dir}/ui.js" "${web_dir}/main.cjs" "${web_dir}/service.cjs" "${web_dir}/preload.cjs"
               "${web_dir}/boot.js" "${web_dir}/index.html")
 add_custom_command(OUTPUT ${web_files}
   COMMAND npm run check
@@ -57,7 +57,7 @@ set_tests_properties(daybook_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscr
 include(GNUInstallDirs)
 install(TARGETS daybook RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY "${runtime}/" DESTINATION lib/daybook/runtime USE_SOURCE_PERMISSIONS)
-install(FILES "${web_dir}/main.cjs" "${web_dir}/preload.cjs" "${web_dir}/index.html" "${web_dir}/boot.js"
+install(FILES "${web_dir}/main.cjs" "${web_dir}/service.cjs" "${web_dir}/preload.cjs" "${web_dir}/index.html" "${web_dir}/boot.js"
         DESTINATION lib/daybook)
 install(FILES "${web_dir}/ui.js" DESTINATION lib/daybook RENAME ui.new)
 install(CODE [[

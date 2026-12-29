@@ -58,6 +58,13 @@ private:
         const auto method = request["method"].toString();
         if (method == "snapshot")
             return QJsonObject::fromVariantMap(snapshot());
+        if (method == "checkpoint")
+            return backend.undoState();
+        if (method == "resume") {
+            backend.restoreUndo(request["undo"].toObject());
+            backend.refresh();
+            return true;
+        }
         if (method == "act")
             return act(request["id"].toString(), request["revision"].toInt(), request["action"].toString());
         if (method == "refresh")

@@ -20,7 +20,17 @@ async function load() {
   const current = ++version
   const url = "./ui.js?v=" + current
   const ui: typeof import("./app") = await import(url)
-  if (current === version) ui.mount(live)
+  if (current !== version) return
+  const snapshot = await board.snapshot()
+  if (current !== version) return
+  const previous = live.data
+  live.data = snapshot
+  try {
+    ui.mount(live)
+  } catch (error) {
+    live.data = previous
+    throw error
+  }
 }
 
 board.onRelease(() => void load())

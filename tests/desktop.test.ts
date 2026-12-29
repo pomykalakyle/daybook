@@ -1,3 +1,4 @@
+import type { Person } from "../src/journal"
 import { _electron as electron, expect } from "@playwright/test"
 import { test } from "node:test"
 import { execFileSync } from "node:child_process"
@@ -15,7 +16,7 @@ async function desktop() {
   mkdirSync(join(root, "bin"))
   mkdirSync(dir, { recursive: true })
   copyFileSync("build/bin/daybook", binary)
-  for (const file of ["ui.js", "boot.js", "index.html", "main.cjs", "preload.cjs"])
+  for (const file of ["ui.js", "boot.js", "index.html", "main.cjs", "service.cjs", "preload.cjs"])
     copyFileSync(join("build/lib/daybook", file), join(dir, file))
   const bundle = readFileSync(path, "utf8")
   function publish(contents: string) {
@@ -42,7 +43,7 @@ async function desktop() {
     await page.waitForSelector("#list")
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => w.isVisible()))).toEqual([false])
     expect(await page.evaluate(() => [typeof window.require, typeof window.process])).toEqual(["undefined", "undefined"])
-    return { app, page, publish, bundle, apply, close, t3: env.T3CODE_HOME, config: env.XDG_CONFIG_HOME }
+    return { app, page, publish, bundle, apply, close, binary, env, dir, t3: env.T3CODE_HOME, config: env.XDG_CONFIG_HOME }
   } catch (error) {
     await close()
     throw error
@@ -57,7 +58,7 @@ function task(id: string, impact = 3) {
 }
 
 test("start a discussion for just the selected task and reopen it without another launch", async t => {
-  const { app, page, apply, close, t3, config } = await desktop()
+  const { app, page, apply, close, t3, config, publish, bundle } = await desktop()
   t.after(close)
   const links = () => app.evaluate(() => process.env.TEST_LINKS)
   await app.evaluate(({ shell }) => {
@@ -102,6 +103,8 @@ cat "$T3CODE_HOME/thread-id"
   expect(first).not.toContain("shipping")
   expect(first).not.toContain('"other"')
   await expect(page.locator("#nav0 small")).toHaveText("2")
+  publish(bundle.replace("Up next", "Updated tasks"))
+  await expect(page.locator("h2")).toHaveText("Updated tasks")
   await page.click("#task0")
   await expect(button).toHaveText("Start T3 thread")
   await page.click("#task1")
@@ -417,4 +420,95 @@ test("Waiting ranks tasks separately from Open and explains their scores", async
   await page.click("#close")
   await page.keyboard.press("r")
   await expect(page.locator(".reason p")).toHaveText([prints.reason, prints.urgencyReason, prints.effortReason])
+})
+
+test("dates, people and comparisons follow the same tasks without putting notes in task exports", async t => {
+  const { page, apply, close, binary, env, publish, bundle, dir, app } = await desktop()
+  t.after(close)
+  const goal = "Meet someone"
+  const path = join(env.DAYBOOK_DIR, "dating.json")
+  const people: Person[] = [{
+    id: "al", name: "Alex", context: "Met at the gallery", dates: [
+      { id: "fair", day: "2024", activity: "Book fair", outcome: "Met again" },
+      { id: "music", day: "2025-03-20", activity: "Jazz show", impression: "Easy conversation",
+        notes: ["We traded playlists."], tasks: ["plan"] },
+    ],
+  }, { id: "jo", name: "Jo", dates: [{ id: "film", activity: "Cinema" }] }]
+  function save(raw = JSON.stringify({ goal, people })) {
+    writeFileSync(path + ".new", raw)
+    renameSync(path + ".new", path)
+  }
+  apply({ ...task("plan"), goal })
+  await page.click("#dating-nav")
+  await expect(page.locator("#list")).toContainText("No dates recorded")
+  save()
+  const title = page.locator("h1")
+  await expect(title).toHaveText("Jazz show with Alex")
+  await expect(page.locator("#journal-film")).toContainText("Unknown")
+  await page.click("#all-with")
+  await expect(title).toHaveText("Alex")
+  await expect(page.locator(".person-date")).toHaveCount(2)
+  await page.click("#journal-jo")
+  await page.click("#show-compare")
+  await expect(title).toHaveText("Cinema with Jo")
+  await page.click("#show-women")
+  await page.click("#journal-al")
+  await page.click("#visit-music")
+  await page.click("#show-compare")
+  await expect(page.locator("#journal-music")).toContainText("Easy conversation")
+  await page.click("#notes")
+  await expect(page.locator("#detail")).toContainText("We traded playlists.")
+  const input = page.locator("#date-search")
+  await input.focus()
+  await page.keyboard.type("traded")
+  await expect(page.locator("button.journal-row")).toHaveCount(1)
+  save("broken")
+  await expect(page.getByRole("alert")).toContainText("dating history")
+  await expect(title).toHaveText("Jazz show with Alex")
+  people[0].dates[1].outcome = "Dinner planned"
+  save()
+  await expect(page.locator("#journal-music")).toContainText("Dinner planned")
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  await expect(input).toBeFocused()
+
+  // Install a different data reader without closing the window. A bad bundle
+  // must leave the working reader in charge until a good one arrives.
+  const service = join(dir, "service.cjs")
+  const source = readFileSync(service, "utf8")
+  const windowId = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].id)
+  const failed = new Promise<void>(resolve => app.on("console", message => {
+    if (message.text().includes("Daybook update failed")) resolve()
+  }))
+  writeFileSync(service, "throw new Error('broken service')")
+  publish(bundle)
+  await failed
+  await expect(input).toBeFocused()
+  await expect(title).toHaveText("Jazz show with Alex")
+  writeFileSync(service, source.replaceAll("dating.json", "second.json"))
+  const updated = JSON.stringify({ goal, people }).replaceAll("Jazz show", "Jazz night")
+  writeFileSync(join(env.DAYBOOK_DIR, "second.json"), updated)
+  await input.press("ArrowLeft")
+  publish(bundle)
+  await expect(title).toHaveText("Jazz night with Alex")
+  await expect(input).toHaveValue("traded")
+  await expect(input).toBeFocused()
+  expect(await input.evaluate(e => (e as HTMLInputElement).selectionStart)).toBe(5)
+  await expect(page.locator("#notes")).toHaveAttribute("aria-expanded", "true")
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].id)).toBe(windowId)
+
+  await page.click("#check-plan")
+  await expect(page.locator("#action-plan")).toContainText("Done")
+  await expect(title).toHaveText("Jazz night with Alex")
+  await page.click("#dating-goal")
+  await expect(page.locator("#action-plan")).toContainText("Done")
+  await page.click("#check-plan")
+  await expect(page.locator("#action-plan")).toContainText("Open")
+  await page.click("#action-plan")
+  await expect(title).toHaveText("plan")
+  await page.click("#visit-music")
+  await expect(title).toHaveText("Jazz night with Alex")
+  await expect(input).toHaveValue("")
+  const exported = execFileSync(binary, ["list"], { env, encoding: "utf8" })
+  expect(exported).not.toContain("playlists")
+  expect(exported).not.toContain("Alex")
 })

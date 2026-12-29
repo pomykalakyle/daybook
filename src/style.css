@@ -318,8 +318,8 @@ dialog header { display: flex; align-items: center; justify-content: space-betwe
   .guide { padding-inline: 1rem; max-width: calc(100vw - 1rem) }
   .guide th, .guide td { padding: .55rem .35rem }
 }
-dl { margin-top: 1rem; display: grid; grid-template-columns: auto auto; gap: .8rem 3rem }
-dd { color: var(--accent); text-align: right }
+dialog dl { margin-top: 1rem; display: grid; grid-template-columns: auto auto; gap: .8rem 3rem }
+dialog dd { color: var(--accent); text-align: right }
 @container (width >= 37rem) {
   .task time { margin-left: .45rem }
 }
@@ -380,4 +380,110 @@ dd { color: var(--accent); text-align: right }
 @media (height < 625px) {
   .landscape svg { max-height: 100%; min-height: 9rem }
   .list-head { height: 4.2rem }
+}
+
+/* A date stays in the journal when its related tasks are completed. */
+@media (width >= 805px) {
+  .split.journal { grid-template-columns: clamp(20rem, var(--split), min(86rem, 100% - 24rem)) minmax(0, 1fr) }
+}
+.journal-head { position: sticky; top: 0; z-index: 1; background: var(--base) }
+.journal-head .list-head { height: auto; padding-block: 1.55rem .9rem; gap: .65rem; flex-wrap: wrap }
+.journal-link {
+  font-size: .98rem; text-align: left; font-weight: 560; color: var(--accent);
+  padding-block: .38rem; gap: .45rem; overflow-wrap: anywhere;
+}
+.journal-link svg { width: 1.1rem; height: 1.1rem }
+.journal-link:hover { background: none; text-decoration: underline }
+.journal-tools {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1.25rem;
+  margin: 0 .8rem; border-bottom: 1px solid var(--line);
+}
+.journal-tools button {
+  min-height: 2.8rem; font-weight: 570; color: var(--soft);
+  border-bottom: 2px solid transparent; border-radius: 0;
+}
+.journal-tools button[aria-pressed=true] { color: var(--accent); border-color: currentColor }
+.journal-tools label {
+  display: flex; align-items: center; gap: .3rem; margin-left: auto; color: var(--soft);
+  padding: .25rem .48rem; background: var(--page); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.journal-tools label:focus-within { outline: 2px solid var(--accent) }
+.journal-tools svg { width: 1.05rem; height: 1.05rem; flex: none }
+.journal-tools input {
+  width: clamp(5rem, 18cqw, 14rem); min-width: 0; background: none; border: 0; color: var(--ink);
+  font: inherit; font-size: .94rem; outline: none;
+}
+.journal-tools input::placeholder { color: var(--quiet) }
+.journal-row {
+  display: grid; width: 100%; min-height: 3.2rem; padding: .55rem .8rem; gap: .8rem;
+  align-items: center; text-align: left; font-variant-numeric: tabular-nums; scroll-margin-top: 12rem;
+}
+.journal-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.journal-row.chosen { background: var(--selected); font-weight: 620 }
+.journal-row.mode-dates { grid-template-columns: 5rem 1fr 3rem 1.3fr 1.1fr }
+.journal-row.mode-women { grid-template-columns: 1.2fr 5.8rem 3rem 1.1fr }
+.journal-row.mode-compare { grid-template-columns: 5rem .85fr 1.6fr 1.25fr }
+.mode-compare:not(.headings) span:nth-child(n+2) { white-space: normal; overflow-wrap: anywhere }
+.journal-row:not(.mode-compare) span:nth-child(3) { text-align: center }
+.journal-row.headings { font-size: .89rem; color: var(--soft); font-weight: 550; min-height: 2.8rem }
+.journal-detail h1 { margin-top: .4rem }
+.person-context { margin-top: .6rem; color: var(--soft) }
+.recollection { font-size: 1.13rem; line-height: 1.57; margin-top: 1.5rem }
+.reflections { margin-top: 1.45rem; display: grid; gap: .85rem }
+.reflections div { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: .65rem }
+.reflections dt { color: var(--soft) }
+.debrief { margin-top: 1.9rem; padding-top: 1rem; border-top: 1px solid var(--line); max-width: 44rem }
+.debrief p { line-height: 1.65; margin: .92rem 0; white-space: pre-line }
+.visit-link {
+  width: 100%; justify-content: start; padding: .85rem .15rem; gap: .9rem;
+  border-bottom: 1px solid var(--line); border-radius: 0; font-size: 1.04rem;
+}
+.visit-link time { min-width: 4rem }
+.visit-link svg { margin-left: auto }
+.person-date .visit-link { border: none; padding-bottom: .28rem }
+.person-date p { font-size: .99rem; color: var(--soft); padding: 0 0 .83rem 5.05rem; border-bottom: 1px solid var(--line) }
+.related-action { display: flex; gap: .6rem; align-items: center; border-bottom: 1px solid var(--line) }
+.related-action .goal-action { margin: 0; padding-inline: .15rem; width: auto; flex: 1; min-width: 0; border: 0 }
+.related-action .goal-mark { width: .56rem; height: .56rem }
+.check-task { padding: .38rem; color: var(--soft) }
+.check-task:hover { color: var(--accent) }
+@container (width >= 72rem) {
+  .journal-detail:not(:has([aria-expanded=true])) { display: block }
+  .debrief { margin-top: 0; border-top: none; padding-top: 0 }
+}
+@container (width < 37rem) {
+  .journal-row { gap: .55rem; padding-inline: .45rem }
+  .journal-row.mode-dates { grid-template-columns: 4.7rem 1fr 1.25fr 1.1fr }
+  .mode-dates span:nth-child(3) { display: none }
+  .journal-row.mode-compare { grid-template-columns: 4.7rem .85fr 1.45fr 1.15fr }
+  .journal-head .list-head, .journal-tools { margin-inline: .45rem }
+  .journal-tools { column-gap: .9rem }
+  .reflections div { display: block }
+  .reflections dt { margin-bottom: .16rem; font-size: .94rem }
+}
+@container (width < 27rem) {
+  .journal-row.mode-dates { grid-template-columns: 4.6rem 1fr 1.3fr }
+  .mode-dates span:last-child, .mode-women span:nth-child(3), .mode-compare span:first-child { display: none }
+  .journal-row.mode-compare { grid-template-columns: .85fr 1.35fr 1.1fr }
+  .journal-row.mode-women { grid-template-columns: 1fr 5.3rem 1.1fr }
+  .journal-tools { gap: .3rem .8rem; padding-bottom: .5rem }
+  .journal-tools label { flex: 1; min-width: 6.8rem }
+  .journal-tools input { width: 100% }
+  .journal-tools button { min-height: 2.1rem }
+  .journal-head .list-head { padding: .9rem 0 .38rem }
+  .journal-head .list-head h2 { font-size: 1.3rem }
+  .related-action .goal-action { font-size: 1rem; gap: .4rem }
+}
+@media (height < 540px) {
+  nav button { height: 2.05rem }
+  .landscape { display: none }
+}
+@media (width < 805px) {
+  .journal { grid-template-rows: clamp(12.5rem, var(--vertical), 100% - 10rem) minmax(0, 1fr) }
+  @media (width >= 805px) {
+  .split.journal { grid-template-columns: clamp(20rem, var(--split), min(86rem, 100% - 24rem)) minmax(0, 1fr) }
+}
+.journal-head { position: static }
+  .journal-row { scroll-margin-top: 0 }
+  .journal-head .list-head { padding-block: .45rem .1rem }
 }

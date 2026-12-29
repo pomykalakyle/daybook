@@ -6,6 +6,7 @@
 /data/
 /private/
 /tasks.json
+/dating.json
 __pycache__/
 
 /node_modules/

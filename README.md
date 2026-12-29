@@ -31,7 +31,9 @@ daybook open
 
 ## How it works
 
-Each [rating](COLLECTOR.md#rank-and-revisit) runs from 1 to 5 and needs its own explanation. Expand **Why this ranking** to see what is at stake, how long it can wait and how much work is involved.
+Open and Waiting each have their own ranking. Each [rating](COLLECTOR.md#rank-and-revisit) runs from 1 to 5 and needs its own explanation. Expand **Why this ranking** to see what is at stake, how long it can wait and how much work is involved.
+
+With T3 Code running, **Start T3 thread** starts a conversation under **No project** about the selected Open or Waiting task. It sends the title, goal, status, next step, due date and ten most recent history entries to T3 for a recap. **Open T3 thread** returns to the same conversation until you quit Daybook. This uses T3 Desktop’s bundled CLI and registered link handler.
 
 Tasks that require immediate action (urgency 5) come first. Within each group, higher scores come first. Start with `impact × urgency`. Double the score for effort 1 and multiply it by 1.5 for effort 2. Effort 3 through 5 keeps the base score. Lower effort breaks ties, followed by the earlier deadline. A deadline raises urgency to at least 2 within 14 days, 3 within seven days and 4 within three days. Only an explicit rating can set urgency to 5. Completing a repeating task moves it to its next window and keeps its history.
 

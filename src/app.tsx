@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client"
 import { flushSync } from "react-dom"
 import type { PointerEvent as ReactPointerEvent } from "react"
-import { apply, group, locate, tabs, type Board, type Session, type Snapshot, type Tab } from "./board"
+import { apply, group, isRanked, locate, tabs, type Board, type Session, type Snapshot, type Tab } from "./board"
 import { schemes } from "./schemes"
 import { Screen } from "./screen"
 import css from "./style.css"
@@ -108,6 +108,21 @@ export class View {
     this.save()
   }
 
+  async thread() {
+    const task = this.task
+    if (!task || "actions" in task || !isRanked(task.status)) return
+    const threads = this.state.threads ??= new Map()
+    if (threads.get(task.id) === "pending") return
+    threads.set(task.id, "pending")
+    this.draw()
+    try {
+      threads.set(task.id, await this.live.board.thread(task.id, task.revision))
+    } catch {
+      threads.set(task.id, "unconfirmed")
+    }
+    this.live.view?.draw()
+  }
+
   toggleHelp() {
     this.state.help = !this.state.help
     const dialog = this.root.querySelector("dialog")!
@@ -180,11 +195,11 @@ export class View {
         case "m": case "arrowleft": this.switchTo(tabs[index - 1]); break
         case "i": case "arrowright": this.switchTo(tabs[index + 1]); break
         case " ":
-          if (event.target instanceof Element && event.target.closest("#goal-link, .goal-action, .goal-shortcut")) return
+          if (event.target instanceof Element && event.target.closest("#goal-link, .goal-action, .goal-shortcut, #thread")) return
           this.complete()
           break
         case "d": this.dismiss(); break
-        case "r": if (this.state.tab === "open") this.toggleReason(); break
+        case "r": if (isRanked(this.state.tab)) this.toggleReason(); break
         default: return
       }
     } else return

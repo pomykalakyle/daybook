@@ -236,6 +236,9 @@ article.goal { display: block }
 #primary:hover { background: var(--sun) }
 #dismiss { color: var(--soft); box-shadow: inset 0 0 0 1px var(--line) }
 #dismiss:hover { color: var(--ink) }
+#thread { color: var(--accent); box-shadow: inset 0 0 0 1px var(--line) }
+#thread:disabled { color: var(--soft); cursor: progress }
+.thread-error { padding: .6rem 0 0 }
 .ranking, .history { margin-top: 2.15rem; border-top: 1px solid var(--line); padding-top: 1.8rem }
 .priority { display: flex; align-items: baseline; gap: .75rem; margin-bottom: 1.2rem }
 .priority span { color: var(--accent); font-weight: 600 }
@@ -309,6 +312,8 @@ dd { color: var(--accent); text-align: right }
 @container (width < 34rem) {
   .reason { grid-template-columns: 1fr; gap: .2rem }
   .reason strong { justify-content: start; gap: .55rem }
+  .buttons:has(#thread) { gap: .55rem }
+  .buttons:has(#thread) button { padding-inline: .58rem; gap: .39rem }
 }
 @container (width < 26rem) {
   .task { gap: .7rem; padding-inline: .65rem; font-size: 1rem }

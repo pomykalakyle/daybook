@@ -4,6 +4,8 @@ export const statuses = ["open", "waiting", "later", "done", "dismissed"] as con
 export const tabs = [...statuses, "goals"] as const
 export type Tab = typeof tabs[number]
 type Status = typeof statuses[number]
+export const isRanked = (tab: Tab) => tab === "open" || tab === "waiting"
+export type ThreadResult = "opened" | "created" | "unavailable" | "unconfirmed" | "changed"
 type Action = "done" | "dismiss" | "reopen" | "undo"
 export interface Task {
   id: string
@@ -53,6 +55,7 @@ export interface Snapshot {
 export interface Board {
   snapshot(): Promise<Snapshot>
   act(id: string, revision: number, action: Action): Promise<boolean>
+  thread(id: string, revision: number): Promise<ThreadResult>
   save(scheme: string, explain: boolean, ratio: number, vertical: number): void
   quit(): void
   onChange(callback: () => void): void
@@ -81,6 +84,7 @@ export interface Session {
   redo?: Edit
   help: boolean
   saving: boolean
+  threads?: Map<string, ThreadResult | "pending">
 }
 
 export function start(raw: Partial<Preferences>): Session {
@@ -108,10 +112,12 @@ export function group(tasks: Task[]) {
     const urgency = task.baseUrgency === 5 ? 5 : Math.min(task.urgency, 4)
     groups[task.status].push({ ...task, urgency, score: task.impact * urgency * effortMultiplier(task.effort) })
   }
-  groups.open.sort((a, b) => Number(b.urgency === 5) - Number(a.urgency === 5)
+  const priority = (a: Task, b: Task) => Number(b.urgency === 5) - Number(a.urgency === 5)
     || b.score - a.score || a.effort - b.effort
     || (a.due ?? "9999-12-31").localeCompare(b.due ?? "9999-12-31")
-    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  groups.open.sort(priority)
+  groups.waiting.sort(priority)
   groups.later.sort((a, b) => (a.available ?? "9999").localeCompare(b.available ?? "9999"))
   for (const group of [groups.done, groups.dismissed])
     group.sort((a, b) => b.history[0].at.localeCompare(a.history[0].at))

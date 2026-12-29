@@ -5,6 +5,8 @@ import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 import { setTimeout as delay } from "node:timers/promises"
+import type { Snapshot } from "./board"
+import { openThread } from "./thread"
 
 const origin = "daybook://app/"
 const capture = process.env.OMARCHY_LOOK_SCREENSHOT
@@ -97,6 +99,13 @@ async function openWindow() {
   }
   handle("snapshot", () => request("snapshot"))
   handle("act", (id, revision, action) => request("act", { id, revision, action }))
+  handle("thread", async (id, revision) => {
+    await request("refresh")
+    const { tasks, error } = await request("snapshot") as Snapshot
+    const task = tasks.find(t => t.id === id && t.revision === revision)
+    if (error || !task || (task.status !== "open" && task.status !== "waiting")) return "changed"
+    return openThread(task)
+  })
   handle("save", (schemeName, explain, ratio, vertical) => request("save", { schemeName, explain, ratio, vertical }))
   handle("quit", () => win.close())
   handle("ready", () => {

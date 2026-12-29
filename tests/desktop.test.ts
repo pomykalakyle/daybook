@@ -7,7 +7,7 @@ import { join } from "node:path"
 
 async function desktop() {
   const root = mkdtempSync(join(tmpdir(), "daybook-ui-"))
-  const env = { ...process.env, HOME: root, DAYBOOK_DIR: join(root, "tasks"), DAYBOOK_TEST: "1",
+  const env = { ...process.env, HOME: root, T3CODE_HOME: join(root, ".t3"), DAYBOOK_DIR: join(root, "tasks"), DAYBOOK_TEST: "1",
     XDG_CONFIG_HOME: join(root, "config"), XDG_CACHE_HOME: join(root, "cache"), XDG_DATA_HOME: root }
   const binary = join(root, "bin/daybook")
   const dir = join(root, "lib/daybook")
@@ -42,7 +42,7 @@ async function desktop() {
     await page.waitForSelector("#list")
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => w.isVisible()))).toEqual([false])
     expect(await page.evaluate(() => [typeof window.require, typeof window.process])).toEqual(["undefined", "undefined"])
-    return { page, publish, bundle, apply, close }
+    return { app, page, publish, bundle, apply, close, t3: env.T3CODE_HOME }
   } catch (error) {
     await close()
     throw error
@@ -55,6 +55,61 @@ function task(id: string, impact = 3) {
     effortReason: "One call confirms the order.",
     impact, urgency: 2, effort: 2 }
 }
+
+test("start a discussion for just the selected task and reopen it without another launch", async t => {
+  const { app, page, apply, close, t3 } = await desktop()
+  t.after(close)
+  const links = () => app.evaluate(() => process.env.TEST_LINKS)
+  await app.evaluate(({ shell }) => {
+    process.env.TEST_LINKS = ""
+    shell.openExternal = async url => {
+      process.env.TEST_LINKS += url + "\n"
+      if (process.env.TEST_LINKS === url + "\n") throw new Error("No handler")
+    }
+  })
+  const selected = { ...task("art"), title: "Book the artist's studio", goal: "Open the gallery", due: "2099-02-03" }
+  apply(task("other", 5), selected, { ...task("shipping"), status: "waiting" })
+  await page.click("#task1")
+  const button = page.locator("#thread")
+  await expect(button).toHaveText("Start T3 thread")
+  await button.click()
+  await expect(page.getByRole("alert")).toContainText("unavailable")
+  mkdirSync(join(t3, "bin"), { recursive: true })
+  mkdirSync(join(t3, "userdata"))
+  writeFileSync(join(t3, "userdata/environment-id"), "demo-env\n")
+  writeFileSync(join(t3, "bin/t3"), `#!/bin/sh
+set -eu
+test "$*" = "thread start --local $T3CODE_HOME/scratch -"
+cat >> "$T3CODE_HOME/prompts"
+echo demo-id
+`, { mode: 0o700 })
+  await button.focus()
+  await page.keyboard.press("Space")
+  await expect(page.getByRole("alert")).toContainText("Thread created")
+  const prompt = () => readFileSync(join(t3, "prompts"), "utf8")
+  const first = prompt()
+  for (const text of [selected.title, selected.goal, selected.next, selected.due, selected.source, "Where did we leave off?"])
+    expect(first).toContain(text)
+  expect(first).not.toContain("shipping")
+  expect(first).not.toContain('"other"')
+  await expect(page.locator("#nav0 small")).toHaveText("2")
+  await page.click("#task0")
+  await expect(button).toHaveText("Start T3 thread")
+  await page.click("#task1")
+  await expect(button).toHaveText("Open T3 thread")
+  await button.click()
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  expect(await links()).toBe("t3code://threads/demo-env/demo-id\n".repeat(2))
+  expect(prompt()).toBe(first)
+  await page.click("#nav1")
+  await button.click()
+  await expect(button).toHaveText("Open T3 thread")
+  expect(prompt().slice(first.length)).toContain("shipping")
+  expect(await page.evaluate(() => window.board.thread("art", 99))).toBe("changed")
+  await page.click("#primary")
+  await page.click("#nav3")
+  await expect(button).toHaveCount(0)
+})
 
 test("selection, actions, themes and undo work in the desktop window", async t => {
   const { page, apply, close } = await desktop()
@@ -309,4 +364,24 @@ test("a live release keeps the current task, focus, scroll, divider, theme, expl
   await expect(page.locator(".task")).toHaveCount(26)
   await page.keyboard.press("n")
   await expect(page.locator("h1")).toHaveText("entry-20")
+})
+
+test("Waiting ranks tasks separately from Open and explains their scores", async t => {
+  const { page, apply, close } = await desktop()
+  t.after(close)
+  const prints = { ...task("prints", 4), status: "waiting", reason: "The gallery needs the prints." }
+  apply(task("delivery", 5), { ...task("frames"), status: "waiting" }, prints,
+    { ...task("proof", 1), status: "waiting", urgency: 5 })
+  await expect(page.locator(".priority")).toContainText("Rank 1 of 1")
+  await page.click("#nav1")
+  await expect(page.locator("h2")).toHaveText("Waiting")
+  await expect(page.locator(".task .title")).toHaveText(["proof", "prints", "frames"])
+  await expect(page.locator(".rank")).toHaveText(["#1", "#2", "#3"])
+  await expect(page.locator(".points")).toHaveText(["7.5 pts", "12 pts", "9 pts"])
+  await page.click("#task1")
+  await expect(page.locator(".priority")).toContainText("Rank 2 of 3")
+  await expect(page.locator(".score")).toHaveText(["Impact4", "Urgency2", "Effort2"])
+  await expect(page.locator(".reasons")).toHaveCount(0)
+  await page.keyboard.press("r")
+  await expect(page.locator(".reason p")).toHaveText([prints.reason, prints.urgencyReason, prints.effortReason])
 })

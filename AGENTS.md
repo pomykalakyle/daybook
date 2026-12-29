@@ -1,6 +1,6 @@
 # Daybook
 
-Design for choosing one obligation and acting on it. Follow the Work Board pattern with status navigation, a quiet ranked list and the selected task beside it. Keep deadlines easy to find. Show scoring factors and the explanation with the selected task. A table suits dense data comparisons elsewhere. Here it distracted from the task itself.
+Design for choosing one obligation and acting on it. Follow the Work Board pattern with status navigation, a quiet ranked list and the selected task beside it. Keep deadlines easy to find. Rank Open and Waiting separately using the same rules. Keep the scores and reasons visible in both, alongside the next step or blocker. A table suits dense data comparisons elsewhere. Here it distracted from the task itself.
 
 Group concrete tasks under their long-term goal across all statuses. Only tasks have a rank, status and checkbox. Keep goal names visible in the sidebar, including after the last action is done. At short window heights, make room for goal names before sidebar artwork. Use the same color for a goal and its actions. Reserve Scheduled for tasks with a future start date. A reminder pause alone never defers a task.
 

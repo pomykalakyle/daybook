@@ -1,10 +1,10 @@
 import { Fragment } from "react"
 import {
   CalendarClock, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck,
-  Clock3, Flag, History, Inbox, Keyboard, Repeat2, RotateCcw, X, CircleX, type LucideIcon,
+  Clock3, Flag, History, Inbox, Keyboard, MessageSquarePlus, MessagesSquare, Repeat2, RotateCcw, X, CircleX, type LucideIcon,
 } from "lucide-react"
 import type { View } from "./app"
-import { effortMultiplier, tabs, type Goal, type Task } from "./board"
+import { effortMultiplier, isRanked, tabs, type Goal, type Task } from "./board"
 import { Landscape } from "./landscape"
 
 const icon = (Icon: LucideIcon) => <Icon strokeWidth={1.8} aria-hidden="true" />
@@ -21,7 +21,7 @@ export function Screen({ view }: { view: View }) {
   const tr = (text: string) => data.labels[text] ?? text
   const names = [tr("Open"), tr("Waiting"), tr("Scheduled"), tr("Done"), tr("Dismissed"), tr("Long-term")]
   const tab = tabs.indexOf(state.tab)
-  const ranked = state.tab === "open"
+  const ranked = isRanked(state.tab)
   const goals = state.tab === "goals"
   const closed = state.tab === "done" || state.tab === "dismissed"
   const now = new Date()
@@ -97,7 +97,7 @@ export function Screen({ view }: { view: View }) {
   function list() {
     return <section id="list" aria-label={names[tab]}>
       <div className="list-head">
-        <h2>{ranked ? tr("Up next") : goals ? tr("Long-term goals") : names[tab]}</h2>
+        <h2>{state.tab === "open" ? tr("Up next") : goals ? tr("Long-term goals") : names[tab]}</h2>
         {!goals ? <time>{now.toLocaleDateString(language, { weekday: "short", month: "short", day: "numeric" })}</time> : null}
       </div>
       {rows.map((row, index) =>
@@ -106,7 +106,7 @@ export function Screen({ view }: { view: View }) {
           onClick={() => view.select(index)}>
           {marker("actions" in row ? row.title : row.goal)}
           {ranked ? <span className="rank">#{index + 1}</span> : null}
-          {ranked && "urgency" in row && row.urgency === 5 ? <span className="now">{tr("Now")}</span> : null}
+          {state.tab === "open" && "urgency" in row && row.urgency === 5 ? <span className="now">{tr("Now")}</span> : null}
           <span className="title">{row.title}</span>{"status" in row ? deadline(row) : null}
           {ranked && "score" in row ? <span className="points">{row.score === 1 ? tr("1 pt") : tr("%1 pts").replace("%1", String(row.score))}</span> : null}
         </button>
@@ -179,6 +179,13 @@ export function Screen({ view }: { view: View }) {
   function entry(row: Task) {
     const startNow = row.status === "later" && !row.canUndo
     const goal = row.goal
+    const thread = ranked && state.threads?.get(row.id)
+    const started = thread === "opened" || thread === "created"
+    const issue = thread === "created" ? tr("Thread created. Could not open T3.")
+      : thread === "unavailable" ? tr("T3 Code is unavailable.")
+      : thread === "unconfirmed" ? tr("Could not confirm creation. Check T3 before retrying.")
+      : thread === "changed" ? tr("Task changed. Check the latest details.")
+      : null
     return <article>
       <div className="action">
         {goal ? <button id="goal-link" onClick={() => view.follow("goals", goal)}>
@@ -202,7 +209,14 @@ export function Screen({ view }: { view: View }) {
             {row.canUndo ? tr("Undo completion") : startNow ? tr("Start now") : closed ? tr("Reopen") : tr("Mark done")}
           </button>
           {!closed ? <button id="dismiss" onClick={() => view.dismiss()}>{icon(X)}{tr("Dismiss")}</button> : null}
+          {ranked && typeof view.live.board.thread === "function" ? <button id="thread"
+            disabled={thread === "pending"} onClick={() => void view.thread()}
+            title={started ? tr("Open T3 thread") : tr("Ask T3 where you left off on this task")}>
+            {icon(started ? MessagesSquare : MessageSquarePlus)}
+            {thread === "pending" ? tr("Opening T3…") : started ? tr("Open T3 thread") : tr("Start T3 thread")}
+          </button> : null}
         </div>
+        {issue ? <p className="thread-error" role="alert">{issue}</p> : null}
         {ranked ? ranking(row) : null}
       </div>
       <section className="history">

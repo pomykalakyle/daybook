@@ -8,6 +8,18 @@ import type { Task, ThreadResult } from "./board"
 const home = process.env.T3CODE_HOME || join(homedir(), ".t3")
 const threads = new Map<string, Promise<string>>()
 
+async function threadProject() {
+  const config = process.env.XDG_CONFIG_HOME || join(homedir(), ".config")
+  try {
+    const project = (await readFile(join(config, "daybook/t3-project"), "utf8")).trim()
+    if (!project || project.startsWith("-") || /[\r\n]/.test(project)) throw new Error("Invalid T3 project")
+    return project
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return join(home, "scratch")
+    throw error
+  }
+}
+
 function prompt(task: Task) {
   const { title, goal, status, next, due, history } = task
   return [
@@ -23,9 +35,10 @@ function prompt(task: Task) {
 async function start(task: Task) {
   const environment = (await readFile(join(home, "userdata/environment-id"), "utf8")).trim()
   if (!/^[a-zA-Z0-9_-]+$/.test(environment)) throw new Error("Invalid T3 environment")
+  const project = await threadProject()
   // The desktop CLI reads the title and context from stdin, keeping both out of argv.
   const id = await new Promise<string>((resolve, reject) => {
-    const child = execFile(join(home, "bin/t3"), ["thread", "start", "--local", join(home, "scratch"), "-"],
+    const child = execFile(join(home, "bin/t3"), ["thread", "start", "--local", project, "-"],
       { timeout: 30_000 }, (error, stdout) => error ? reject(error) : resolve(stdout.trim()))
     child.stdin!.on("error", reject)
     child.stdin!.end(prompt(task))

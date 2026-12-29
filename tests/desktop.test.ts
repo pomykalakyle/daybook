@@ -42,7 +42,7 @@ async function desktop() {
     await page.waitForSelector("#list")
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => w.isVisible()))).toEqual([false])
     expect(await page.evaluate(() => [typeof window.require, typeof window.process])).toEqual(["undefined", "undefined"])
-    return { app, page, publish, bundle, apply, close, t3: env.T3CODE_HOME }
+    return { app, page, publish, bundle, apply, close, t3: env.T3CODE_HOME, config: env.XDG_CONFIG_HOME }
   } catch (error) {
     await close()
     throw error
@@ -57,7 +57,7 @@ function task(id: string, impact = 3) {
 }
 
 test("start a discussion for just the selected task and reopen it without another launch", async t => {
-  const { app, page, apply, close, t3 } = await desktop()
+  const { app, page, apply, close, t3, config } = await desktop()
   t.after(close)
   const links = () => app.evaluate(() => process.env.TEST_LINKS)
   await app.evaluate(({ shell }) => {
@@ -82,7 +82,9 @@ test("start a discussion for just the selected task and reopen it without anothe
   writeFileSync(output, id + "\n")
   writeFileSync(join(t3, "bin/t3"), `#!/bin/sh
 set -eu
-test "$*" = "thread start --local $T3CODE_HOME/scratch -"
+test "$#" = 5
+test "$1 $2 $3 $5" = "thread start --local -"
+echo "$4" >> "$T3CODE_HOME/projects"
 cat >> "$T3CODE_HOME/prompts"
 cat "$T3CODE_HOME/thread-id"
 `, { mode: 0o700 })
@@ -91,6 +93,10 @@ cat "$T3CODE_HOME/thread-id"
   await expect(page.getByRole("alert")).toContainText("Thread created")
   const prompt = () => readFileSync(join(t3, "prompts"), "utf8")
   const first = prompt()
+  const projects = () => readFileSync(join(t3, "projects"), "utf8").trim().split("\n")
+  expect(projects()).toEqual([join(t3, "scratch")])
+  mkdirSync(join(config, "daybook"), { recursive: true })
+  writeFileSync(join(config, "daybook/t3-project"), "demo-project\n")
   for (const text of [selected.title, selected.goal, selected.next, selected.due, selected.source, "Where did we leave off?"])
     expect(first).toContain(text)
   expect(first).not.toContain("shipping")
@@ -105,6 +111,7 @@ cat "$T3CODE_HOME/thread-id"
   const opened = `t3code://threads/demo-env/${id}\n`.repeat(2)
   expect(await links()).toBe(opened)
   expect(prompt()).toBe(first)
+  expect(projects()).toHaveLength(1)
   await page.click("#task0")
   writeFileSync(output, "mcp:bad/extra\n")
   await button.click()
@@ -116,6 +123,7 @@ cat "$T3CODE_HOME/thread-id"
   await expect(button).toHaveText("Open T3 thread")
   expect(await links()).toBe(opened + "t3code://threads/demo-env/demo-id\n")
   expect(prompt().slice(first.length)).toContain("shipping")
+  expect(projects()).toEqual([join(t3, "scratch"), "demo-project", "demo-project"])
   expect(await page.evaluate(() => window.board.thread("art", 99))).toBe("changed")
   await page.click("#primary")
   await page.click("#nav3")

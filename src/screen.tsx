@@ -4,7 +4,7 @@ import {
   Clock3, Flag, History, Inbox, Keyboard, MessageSquarePlus, MessagesSquare, NotebookText, Repeat2, RotateCcw, X, CircleX, type LucideIcon,
 } from "lucide-react"
 import type { View } from "./app"
-import { effortMultiplier, isRanked, tabs, type Goal, type Task } from "./board"
+import { effortMultiplier, isRanked, scoreDividers, tabs, type Goal, type Task } from "./board"
 import { Landscape } from "./landscape"
 import { DateLink, DatingDetail, DatingList, RelatedAction } from "./dating"
 
@@ -114,13 +114,16 @@ export function Screen({ view }: { view: View }) {
   }
 
   function list() {
+    const dividers = state.tab === "open" ? scoreDividers(view.groups.open) : undefined
+    const divider = <div className="score-divider" aria-hidden="true" />
     return <section id="list" aria-label={names[tab]}>
       <div className="list-head">
         <h2>{state.tab === "open" ? tr("Up next") : goals ? tr("Long-term goals") : names[tab]}</h2>
         {!goals ? <time>{now.toLocaleDateString(language, { weekday: "short", month: "short", day: "numeric" })}</time> : null}
       </div>
-      {rows.map((row, index) =>
-        <button key={row.id} id={"task" + index} className={task === row ? "task chosen" : "task"} aria-pressed={task === row}
+      {rows.map((row, index) => <Fragment key={row.id}>
+        {dividers?.has(index) && divider}
+        <button id={"task" + index} className={task === row ? "task chosen" : "task"} aria-pressed={task === row}
           title={"status" in row && row.goal ? row.goal + "\n" + row.title : row.title}
           onClick={() => view.select(index)}>
           {marker("actions" in row ? row.title : row.goal)}
@@ -129,7 +132,8 @@ export function Screen({ view }: { view: View }) {
           <span className="title">{row.title}</span>{"status" in row ? deadline(row) : null}
           {ranked && "score" in row ? <span className="points">{row.score === 1 ? tr("1 pt") : tr("%1 pts").replace("%1", String(row.score))}</span> : null}
         </button>
-      )}
+      </Fragment>)}
+      {dividers?.has(rows.length) && divider}
       {!rows.length ? <p className="empty">{goals ? tr("No long-term goals") : tr("No tasks here")}</p> : null}
     </section>
   }

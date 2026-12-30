@@ -109,6 +109,23 @@ export function effortMultiplier(effort: number) {
   return effort === 1 ? 2 : effort === 2 ? 1.5 : 1
 }
 
+export function scoreDividers(rows: Task[]) {
+  // The end of one tie can also be the start of the next.
+  const dividers = new Set<number>()
+  let start = 0
+  for (let end = 1; end <= rows.length; end++) {
+    const first = rows[start]
+    const next = rows[end]
+    if (next && next.score === first.score && (next.urgency === 5) === (first.urgency === 5)) continue
+    if (end - start >= 3) {
+      dividers.add(start)
+      dividers.add(end)
+    }
+    start = end
+  }
+  return dividers
+}
+
 export function group(tasks: Task[]) {
   const groups: Record<Status, Task[]> = { open: [], waiting: [], later: [], done: [], dismissed: [] }
   // A live release can still be connected to a worker with the prior scoring

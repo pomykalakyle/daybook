@@ -140,6 +140,10 @@ footer button, dialog button { width: 2.2rem; height: 2.2rem; border-radius: cal
 }
 h2 { font-size: 1.48rem; letter-spacing: -.035em; font-weight: 660 }
 time { color: var(--soft); font-size: .92rem; white-space: nowrap; font-variant-numeric: tabular-nums }
+.score-divider {
+  margin: .38rem .75rem .6rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 28%, var(--base));
+}
 .task {
   position: relative;
   width: 100%;

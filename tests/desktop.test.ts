@@ -353,6 +353,25 @@ test("the selected rank and score track deadline changes and ties", async t => {
   await expect(ranking).toHaveCount(0)
 })
 
+test("Open separates runs of at least three tied scores and shares adjacent dividers", async t => {
+  const { page, apply, close } = await desktop()
+  t.after(close)
+  const boundaries = () => page.locator(".score-divider").evaluateAll(lines =>
+    lines.map(line => line.nextElementSibling?.id ?? "end"))
+  const batch = (impact: number, count: number) =>
+    Array.from({ length: count }, (_, i) => task(`entry-${impact}-${i}`, impact))
+  apply(...batch(4, 3), ...batch(3, 4), ...batch(2, 2),
+    ...batch(1, 3).map(row => ({ ...row, status: "waiting" })))
+  await expect.poll(boundaries).toEqual(["task0", "task3", "task7"])
+  await page.click("#task5")
+  apply({ id: "entry-4-0", revision: 1, status: "done" }, task("entry-2-2", 2))
+  await expect.poll(boundaries).toEqual(["task2", "task6", "end"])
+  await expect(page.locator(".chosen .title")).toHaveText("entry-3-2")
+  await page.click("#nav1")
+  await expect(page.locator(".task")).toHaveCount(3)
+  await expect(page.locator(".score-divider")).toHaveCount(0)
+})
+
 test("a live release keeps the current task, focus, scroll, divider, theme, explanation and undo", async t => {
   const { page, apply, bundle, publish, close } = await desktop()
   t.after(close)

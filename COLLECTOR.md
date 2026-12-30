@@ -10,13 +10,23 @@ For a scheduled pass, inspect new mail and user conversations since the last com
 
 Run `daybook help` for the fields. Write a JSON array to `daybook apply` on stdin. Use a stable lowercase ID and a short action title. Describe one next step, the consequence of delay, and the source. For a waiting task, name the blocker in `next`. Use short event summaries, never message bodies, login details, private URLs, tokens or account numbers. For an update use the current revision and only the fields that changed. On a conflict read again and reconcile. Avoid repeat events for unchanged evidence.
 
+## Choose the status before ranking
+
+Ask what the user can finish and check off. Apply this to new tasks and updates. On each scheduled pass, revisit active tasks, including those whose start date just arrived. When a step is finished, record it before deciding whether there is another action. Keep ongoing observations in history.
+
+- **Open** means the user can choose to finish the action now. Urgency and an approaching deadline affect rank only.
+- **Scheduled** means the action will be useful on a known future date even if nothing else changes. Set `available` to that date. Daybook moves the task to Open at the start of the day.
+- **Waiting** means the action needs an outside event. Describe the blocker in `next` and what would release it. An estimate alone does not release it.
+
+For example, checking for a missed delivery is useful after the delivery window closes, even if nothing arrived. Schedule the check for the first day it makes sense. Inspecting the contents stays in Waiting until the package arrives. If a check uncovers a problem, keep the unresolved obligation and update its next step.
+
+Keep actionable tasks in Open even when reminders are paused. Preserve reminder restrictions independently of the list.
+
 ## Long-term goals
 
 When the user names a long-term goal, put its short name in `goal` on each concrete task that advances it. Reuse the exact name across all statuses. For example, “Open the gallery” could group “Book the venue” and “Arrange lighting”. Rank and check off each action individually. Never create a separate task for the goal itself.
 
-For a recurring obligation, name what finishes one occurrence. If a check belongs to another task, include it in that task’s next step. Avoid adding a separate tracking chore. Put blocked actions in Waiting and describe what would release them.
-
-Use Scheduled only for a known future start date. Keep actionable tasks in Open even when reminders are paused. Preserve reminder restrictions independently of the list.
+For a recurring obligation, name what finishes one occurrence. If a check belongs to another task, include it in that task’s next step. Avoid adding a separate tracking chore.
 
 Keep `goal` when an action finishes, even if all known steps are done. Add the next confirmed action under the same name. Only when the user drops the goal or evidence confirms the whole outcome, clear `goal` with `null` on every associated task in one `daybook apply` batch. Include an `event` on each task naming the goal and why it ended so the connection stays in history.
 
@@ -38,7 +48,7 @@ For `urgency`, use `urgencyReason` to say what changes if the task waits. For `e
 
 Enter the underlying urgency (`baseUrgency` in the list). A deadline can raise it to 2 within 14 days, 3 within seven, or 4 within three. Only assign 5 when waiting would cause a problem now. All such tasks rank first. Within each group the base score is impact times urgency. Effort 1 doubles the score and effort 2 adds 50%. Higher effort leaves it unchanged. Lower effort breaks ties, then earlier deadlines. Account for lead time when assessing how long it is safe to wait.
 
-Use real local dates only. Put any exact cutoff in the next step. Set `available` for a future start, or `waiting` for a specific outside dependency. Use `repeatDays` only for confirmed fixed intervals. Keep one ID across occurrences.
+Use real local dates only. Put any exact cutoff in the next step. Use `repeatDays` only for confirmed fixed intervals. Keep one ID across occurrences.
 
 Reassess the ratings when circumstances change, including at the next occurrence of a recurring task. Send each changed rating with its corresponding explanation. Record a short event when evidence changes a rating, next step or state. Mark done on user confirmation or strong matching evidence. An order receipt can close placing an order, but cannot prove delivery. Respect dismissals and manual corrections. Never resurrect old work from the same evidence.
 

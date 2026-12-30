@@ -211,7 +211,16 @@ h1 {
 .dates svg { width: 1.08rem; height: 1.08rem }
 .next { margin-top: 2.3rem }
 .next h3 { color: var(--soft); font-size: .97rem; margin-bottom: .38rem; font-weight: 570 }
-.next p { font-size: 1.16rem; line-height: 1.56; text-wrap: pretty }
+.next p { font-size: 1.16rem; line-height: 1.56; text-wrap: pretty; white-space: pre-line }
+.steps {
+  display: grid;
+  grid-template-columns: fit-content(30%) minmax(0, 1fr);
+  align-items: baseline;
+  gap: .62rem 1.2rem;
+  font-size: 1.06rem;
+}
+.steps dt { font-weight: 600; color: var(--soft) }
+.steps dd { text-wrap: pretty }
 #goal-link { color: var(--accent); font-weight: 570; margin-bottom: .85rem; text-align: left }
 #goal-link svg, .goal-action svg { width: 1.05rem; height: 1.05rem }
 article.goal { display: block }

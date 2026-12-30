@@ -58,7 +58,9 @@ void validate(const QJsonObject &row) {
         checkText(row, key, 200);
     if (row.contains("goal"))
         checkText(row, "goal", 200);
-    checkText(row, "next", 500);
+    const auto next = row["next"].toString();
+    if (next.trimmed().isEmpty() || next.size() > 500)
+        throw QStringLiteral("Expected a next step of up to 500 characters.");
     QSet<QString> reasons;
     for (auto it = explanations.cbegin(); it != explanations.cend(); ++it) {
         const auto key = it.key();

@@ -17,6 +17,20 @@ const sunrise = <svg viewBox="0 0 40 36" fill="none" aria-hidden="true">
        M3 21q8-1 17 4 9-5 17-4M3 26q9-1 17 4 8-5 17-4"/>
 </svg>
 
+function NextStep({ text }: { text: string }) {
+  const lines = text.trim().split(/\r?\n/)
+  if (lines.length === 1 || !lines.every(line => /^[^:]+: \S/.test(line)))
+    return <p>{text}</p>
+
+  return <dl className="steps">{lines.map((line, index) => {
+    const at = line.indexOf(": ")
+    return <Fragment key={index}>
+      <dt>{line.slice(0, at)}</dt>
+      <dd>{line.slice(at + 2)}</dd>
+    </Fragment>
+  })}</dl>
+}
+
 export function Screen({ view }: { view: View }) {
   const { prefs, data, task, rows, state } = view
   const tr = view.tr
@@ -225,7 +239,7 @@ export function Screen({ view }: { view: View }) {
         </div>
         {!closed ? <section className="next">
           <h3>{row.status === "waiting" ? tr("Waiting on") : tr("Next step")}</h3>
-          <p>{row.next}</p>
+          <NextStep text={row.next} />
         </section> : null}
         <div className="buttons">
           <button id="primary" onClick={() => view.complete()}>{icon(startNow ? ChevronRight : closed || row.canUndo ? RotateCcw : Check)}

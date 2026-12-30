@@ -10,6 +10,8 @@ For a scheduled pass, inspect new mail and user conversations since the last com
 
 Run `daybook help` for the fields. Write a JSON array to `daybook apply` on stdin. Use a stable lowercase ID and a short action title. Describe one next step, the consequence of delay, and the source. For a waiting task, name the blocker in `next`. Use short event summaries, never message bodies, login details, private URLs, tokens or account numbers. For an update use the current revision and only the fields that changed. On a conflict read again and reconcile. Avoid repeat events for unchanged evidence.
 
+Keep simple next steps short. For a call or other multi-part action, write one `Label: detail` per line in `next`, separated by `\n` in JSON. Include the verified contact, what to have ready, what to ask and a separate line for each likely answer and response. Keep the whole field within 500 characters.
+
 ## Choose the status before ranking
 
 Ask what the user can finish and check off. Apply this to new tasks and updates. On each scheduled pass, revisit active tasks, including those whose start date just arrived. When a step is finished, record it before deciding whether there is another action. Keep ongoing observations in history.

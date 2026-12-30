@@ -4,7 +4,7 @@ Design for choosing one obligation and acting on it. Follow the Work Board patte
 
 Open is for actions the user can choose to finish now. Before adding or updating a task, ask what the user could do now to check it off. Keep background observations in history. Schedule a check for when it will be useful even if the result is still pending. Use Waiting when the action itself requires an outside event and name what would unblock it. Rank only after choosing the status.
 
-Write the next step so the user can act without another lookup. For calls, verify the right office and phone number. Include them alongside what to have ready, what to ask and how to handle the likely answers.
+Write the next step so the user can act without another lookup. For calls, verify the office and number. Give the contact, preparation, question and each likely outcome their own short labeled line. Put the answer the caller might hear first so they can find the right response mid-call.
 
 Group concrete tasks under their long-term goal across all statuses. Only tasks have a rank, status and checkbox. Keep goal names visible in the sidebar, including after the last action is done. At short window heights, make room for goal names before sidebar artwork. Use the same color for a goal and its actions. Reserve Scheduled for tasks with a future start date. A reminder pause alone never defers a task.
 
